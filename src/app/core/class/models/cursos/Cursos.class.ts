@@ -1,18 +1,17 @@
-import { NewActivoState } from 'src/app/shared/enums';
-import { Beneficios } from '../../curso/beneficio.class';
-
-interface ImagenesVersion {
-  principal?: string;
-  secundaria?: string;
+export interface BeneficioCurso {
+  titulo: string;
+  descripcion: string;
 }
 
-interface ImagenesCurso {
-  // Forma nueva (cursos creados desde el 1-oct-2026 en adelante, una sola imagen, Bunny).
-  principal?: string;
-  // Forma vieja (cursos creados con Cloudinary: 2 imágenes x 3 tamaños de pantalla).
-  pc?: ImagenesVersion;
-  tablet?: ImagenesVersion;
-  mobile?: ImagenesVersion;
+export interface ImagenesVersion {
+  principal: string;
+  secundaria: string;
+}
+
+export interface CursoImagenes {
+  mobile: ImagenesVersion;
+  tablet: ImagenesVersion;
+  pc: ImagenesVersion;
 }
 
 export class Cursos {
@@ -20,116 +19,138 @@ export class Cursos {
   nombre: string;
   descripcion: string;
   fechaCreacion: Date;
-  fechaActualizacion: Date;
   fechaInicio: Date;
-  fechaFinalizacion: Date;
-  cantidadAlumnos: string;
+  fechaFinal: Date;
   precio: number;
-  estado: string;
+  estado: boolean;
+  imagenes: CursoImagenes;
   imagen: string;
+  // Las tarjetas de curso solo muestran `imagen` -- se guarda por si alguna pantalla
+  // la necesita (igual que ya existe `imagenes.<tamaño>.secundaria`).
   imagenSecundaria: string;
-  video: string;
-  duracion: string;
   duracionSemanas: number;
-  resumenDescripcion: string;
-  categoriaId: string;
-  categoria: string;
   profesorId: string;
-  idiomaId: string;
-  planetaId: string;
-  rating: number;
-  beneficios: Beneficios[];
+  categoriaId: string;
+  resumenDescripcion?: string;
+  valoracion?: number;
+  planetaId?: string;
+  profesor?: unknown;
+  categoria?: string;
+  planeta?: unknown;
+  beneficios?: BeneficioCurso[];
 
-  constructor(cursos: Partial<Cursos> = {}) {
-    this.id = cursos.id ?? 0;
-    this.nombre = cursos.nombre ?? '';
-    this.descripcion = cursos.descripcion ?? '';
-    this.fechaCreacion = cursos.fechaCreacion ?? new Date();
-    this.fechaActualizacion = cursos.fechaActualizacion ?? new Date();
-    this.fechaInicio = cursos.fechaInicio ?? new Date();
-    this.fechaFinalizacion = cursos.fechaFinalizacion ?? new Date();
-    this.cantidadAlumnos = cursos.cantidadAlumnos ?? '';
-    this.precio = cursos.precio ?? 0.0;
-    this.profesorId = cursos.profesorId ?? '';
-    this.estado = cursos.estado ?? NewActivoState.ACTIVO;
-    this.imagen = cursos.imagen ?? '';
-    this.imagenSecundaria = cursos.imagenSecundaria ?? '';
-    this.video = cursos.video ?? '';
-    this.duracion = cursos.duracion ?? '';
-    this.duracionSemanas = cursos.duracionSemanas ?? 0;
-    this.resumenDescripcion = cursos.resumenDescripcion ?? '';
-    this.categoriaId = cursos.categoriaId ?? '';
-    this.idiomaId = cursos.idiomaId ?? '';
-    this.planetaId = cursos.planetaId ?? '';
-    this.rating = cursos.rating ?? 0;
-    this.beneficios = cursos.beneficios ?? [new Beneficios('','')];
+  constructor(curso: Partial<Cursos> = {}) {
+    this.id = curso.id ?? 0;
+    this.nombre = curso.nombre ?? '';
+    this.descripcion = curso.descripcion ?? '';
+    this.fechaCreacion = curso.fechaCreacion
+      ? new Date(curso.fechaCreacion)
+      : new Date();
+    this.fechaInicio = curso.fechaInicio
+      ? new Date(curso.fechaInicio)
+      : new Date();
+    this.fechaFinal = curso.fechaFinal
+      ? new Date(curso.fechaFinal)
+      : new Date();
+    this.precio = curso.precio ?? 0;
+    this.estado = curso.estado ?? true;
+    this.duracionSemanas = curso.duracionSemanas ?? 0;
+    this.profesorId = curso.profesorId ?? '';
+    this.categoriaId = curso.categoriaId ?? '';
+    this.resumenDescripcion = curso.resumenDescripcion ?? '';
+    this.valoracion = curso.valoracion ?? 0;
+    this.planetaId = curso.planetaId ?? '';
+    this.profesor = curso.profesor;
+    this.categoria = curso.categoria;
+    this.planeta = curso.planeta;
+    this.beneficios = curso.beneficios ?? [];
+    this.imagenSecundaria = curso.imagenSecundaria ?? '';
+
+    this.imagenes = curso.imagenes ?? {
+      mobile: { principal: '', secundaria: '' },
+      tablet: { principal: '', secundaria: '' },
+      pc: { principal: '', secundaria: '' },
+    };
+
+    // Asignación directa de la propiedad imagen
+    this.imagen = curso.imagen ?? this.imagenes.pc?.principal ?? '';
   }
 
-  static fromJson(cursos: unknown): Cursos {
-    const casted = cursos as Record<string, unknown>;
-    const imagenes = casted['imagenes'] as ImagenesCurso | null | undefined;
+  static fromJson(json: unknown): Cursos {
+    const casted = (json as Record<string, unknown>) ?? {};
+    // "imagenes" trae dos formas segun cuando se creo el curso: la nueva (una sola imagen,
+    // "imagenes.principal", cursos subidos con Bunny desde el 1-oct-2026) o la vieja (3 tamaños
+    // de pantalla x 2 imagenes, "imagenes.pc/tablet/mobile.principal", cursos con Cloudinary).
+    const imagenesNuevas = casted['imagenes'] as { principal?: string } | null | undefined;
+    const rawImagenes = (casted['imagenes'] as CursoImagenes) ?? {};
+
+    const imagenes: CursoImagenes = {
+      mobile: {
+        principal: rawImagenes.mobile?.principal ?? '',
+        secundaria: rawImagenes.mobile?.secundaria ?? '',
+      },
+      tablet: {
+        principal: rawImagenes.tablet?.principal ?? '',
+        secundaria: rawImagenes.tablet?.secundaria ?? '',
+      },
+      pc: {
+        principal: rawImagenes.pc?.principal ?? '',
+        secundaria: rawImagenes.pc?.secundaria ?? '',
+      },
+    };
+
     return new Cursos({
-      id: casted['id'] as number,
-      nombre: casted['nombre'] as string,
-      descripcion: casted['descripcion'] as string,
-      resumenDescripcion: casted['resumenDescripcion'] as string,
-      fechaCreacion: new Date (casted['fechaCreacion'] as string),
-      fechaActualizacion: new Date(casted['fechaActualizacion'] as string),
-      fechaInicio: new Date(casted['fechaInicio'] as string),
-      fechaFinalizacion: new Date((casted['fechaFinal'] ?? casted['fechaFinalizacion']) as string),
-      cantidadAlumnos: casted['cantidadAlumnos'] as string,
-      precio:  casted['precio'] as number,
-      profesorId: casted['profesorId'] as string,
-      estado: casted['estado'] as string,
-      imagen: (casted['imagen'] as string) || imagenes?.principal || imagenes?.tablet?.principal || imagenes?.pc?.principal || '',
-      // Los cursos nuevos (una sola imagen) no tienen secundaria; la tarjeta ya usa `imagen` como respaldo.
-      imagenSecundaria: imagenes?.mobile?.secundaria || imagenes?.tablet?.secundaria || '',
-      video: casted['video'] as string,
-      duracion: casted['duracion'] as string,
-      duracionSemanas: casted['duracionSemanas'] as number,
-      categoriaId: casted['categoriaId'] as string,
-      idiomaId: casted['idiomaId'] as string,
-      planetaId: casted['planetaId'] as string,
-      rating: ((casted['valoracion'] ?? casted['rating']) as number) ?? 0,
-      beneficios: Cursos.leerBeneficios(casted),
+      id: (casted['id'] as number) ?? 0,
+      nombre: (casted['nombre'] as string) ?? '',
+      descripcion: (casted['descripcion'] as string) ?? '',
+      fechaCreacion: casted['fechaCreacion']
+        ? new Date(casted['fechaCreacion'] as string)
+        : new Date(),
+      fechaInicio: casted['fechaInicio']
+        ? new Date(casted['fechaInicio'] as string)
+        : new Date(),
+      fechaFinal: casted['fechaFinal']
+        ? new Date(casted['fechaFinal'] as string)
+        : new Date(),
+      precio: (casted['precio'] as number) ?? 0,
+      estado: (casted['estado'] as boolean) ?? true,
+      duracionSemanas: (casted['duracionSemanas'] as number) ?? 0,
+      profesorId: (casted['profesorId'] as string) ?? '',
+      categoriaId: (casted['categoriaId'] as string) ?? '',
+      resumenDescripcion: (casted['resumenDescripcion'] as string) ?? '',
+      valoracion: (casted['valoracion'] as number) ?? 0,
+      planetaId: (casted['planetaId'] as string) ?? '',
+      profesor: casted['profesor'],
+      categoria: (casted['categoria'] as string) ?? '',
+      planeta: casted['planeta'],
+      beneficios: Array.isArray(casted['beneficios'])
+        ? (casted['beneficios'] as BeneficioCurso[])
+        : [],
+      imagenes,
+      // Prioridad: imagen nueva (una sola) > imagen vieja (tablet, la que ya se usaba de respaldo) > pc.
+      imagen: imagenesNuevas?.principal || imagenes.tablet.principal || imagenes.pc.principal,
+      imagenSecundaria: imagenes.mobile.secundaria || imagenes.tablet.secundaria || '',
     });
   }
 
-  // La API devuelve los beneficios dentro de `categoria` (parámetros en orden incorrecto en el backend).
-  private static leerBeneficios(casted: Record<string, unknown>): Beneficios[] {
-    const lista = Array.isArray(casted['beneficios'])
-      ? casted['beneficios']
-      : Array.isArray(casted['categoria'])
-        ? casted['categoria']
-        : [];
-    return (lista as Record<string, unknown>[])
-      .filter((b) => b && typeof b['titulo'] === 'string' && b['titulo'])
-      .map((b) => new Beneficios(b['titulo'] as string, (b['descripcion'] as string) ?? ''));
-  }
-
-   
-  static toJson(cursos: Cursos): unknown {
+  static toJson(curso: Cursos): Record<string, unknown> {
     return {
-      //id: cursoManagment.id,
-      nombre: cursos.nombre,
-      descripcion: cursos.descripcion,
-      //fechaCreacion: cursoManagment.fechaCreacion,
-      //fechaActualizacion: cursoManagment.fechaActualizacion,
-      fechaInicio: cursos.fechaInicio,
-      fechaFinalizacion: cursos.fechaFinalizacion,
-      cantidadAlumnos: cursos.cantidadAlumnos,
-      precio: cursos.precio,
-      profesorId: cursos.profesorId,
-      estado: cursos.estado,
-      imagen: cursos.imagen,
-      video: cursos.video,
-      duracion: cursos.duracion,
-      categoriaId: cursos.categoriaId,
-      categoria: cursos.categoria,
-      idiomaId: cursos.idiomaId,
-      planetaId: cursos.planetaId,
-      rating: cursos.rating,
-      beneficios: cursos.beneficios,
+      id: curso.id,
+      nombre: curso.nombre,
+      descripcion: curso.descripcion,
+      fechaCreacion: curso.fechaCreacion?.toISOString(),
+      fechaInicio: curso.fechaInicio?.toISOString(),
+      fechaFinal: curso.fechaFinal?.toISOString(),
+      precio: curso.precio,
+      estado: curso.estado,
+      imagenes: curso.imagenes,
+      duracionSemanas: curso.duracionSemanas,
+      profesorId: curso.profesorId,
+      categoriaId: curso.categoriaId,
+      resumenDescripcion: curso.resumenDescripcion,
+      valoracion: curso.valoracion,
+      planetaId: curso.planetaId,
+      beneficios: curso.beneficios,
     };
   }
 }
