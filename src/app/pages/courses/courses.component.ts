@@ -24,7 +24,7 @@ export class CoursesComponent implements OnInit {
 
   listarCursos() {
     this.subscription.add(
-      this.cursosService.listarCursosService$().subscribe({
+      this.cursosService.listarCursosActivosService$().subscribe({
         next: (data) => {
           this.cursos = data;
         },

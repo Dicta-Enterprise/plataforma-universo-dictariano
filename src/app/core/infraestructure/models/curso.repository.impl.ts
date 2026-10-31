@@ -21,9 +21,11 @@ export class CursoRepositoryImpl implements CursoRepository {
     const url = `${this.base_url}cursos`;
     return this.httpClient.get<IGenericArrays<Cursos>>(url).pipe(
       map((response: IGenericArrays<Cursos>) => {
-        return response.data._value.map((curso) => {
-          return Cursos.fromJson(curso);
-        });
+        return response.data._value
+          .filter((curso) => (curso as unknown as { estado?: unknown }).estado !== false)
+          .map((curso) => {
+            return Cursos.fromJson(curso);
+          });
       })
     );
   }

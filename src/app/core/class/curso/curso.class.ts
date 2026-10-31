@@ -21,6 +21,10 @@ export class Curso {
   public precio: number;
   public categoriaId?: string;
   public rating: number;
+  public imagenSecundaria?: string;
+  public resumenDescripcion?: string;
+  public duracionSemanas?: number;
+  public fechaInicio?: Date;
 
   constructor(item: Partial<Curso> = {}) {
     this.id = item.id ?? 0;

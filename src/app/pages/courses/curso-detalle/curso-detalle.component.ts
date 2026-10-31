@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { CartService } from 'src/app/core/services/cart/cart.service';
 import { Cursos } from 'src/app/core/class/models/cursos/Cursos.class';
 import { CursoFacade } from 'src/app/shared/patterns/facade/models/curso-facade';
+import { CategoriaFacade } from 'src/app/shared/patterns/facade/models/categoria-facade';
 
 // (puedes importar tu servicio si más adelante quieres cargarlo de backend)
 
@@ -21,7 +22,8 @@ export class CursoDetalleComponent implements OnInit {
 
   constructor(private route: ActivatedRoute,
     private router: Router,
-    private cart: CartService, private readonly cursoFacade:CursoFacade) {
+    private cart: CartService, private readonly cursoFacade:CursoFacade,
+    private readonly categoriaFacade: CategoriaFacade) {
     
     this.cursos_observable.subscribe(value => {
       const id = this.route.snapshot.paramMap.get('id');
@@ -33,7 +35,12 @@ export class CursoDetalleComponent implements OnInit {
 
 
   ngOnInit() {
-    this.cursoFacade.listarCursos(); 
+    this.cursoFacade.listarCursos();
+    this.categoriaFacade.listarCategorias();
+  }
+
+  get categoriaNombre(): string {
+    return this.categoriaFacade.categorias$.value.find(c => c.id === this.curso?.categoriaId)?.nombre ?? '';
   }
   
   agregado = false;

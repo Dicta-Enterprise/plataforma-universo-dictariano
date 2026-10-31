@@ -27,6 +27,18 @@ export class CursosService {
     );
   }
 
+  /** Catálogo público: oculta los cursos desactivados desde el panel (estado false). */
+  listarCursosActivosService$(): Observable<Cursos[]> {
+    const url = `${this.base_url}cursos`;
+    return this.httpClient.get<IGenericArrays<Cursos>>(url).pipe(
+      map((response: IGenericArrays<Cursos>) => {
+        return response.data._value
+          .filter((curso) => (curso as unknown as { estado?: unknown }).estado !== false)
+          .map((curso) => Cursos.fromJson(curso));
+      })
+    );
+  }
+
   obtenerCursoService$(id: string): Observable<Cursos> {
     const url = `${this.base_url}cursos/${id}`;
     return this.httpClient.get<IGeneric<Cursos>>(url).pipe(
