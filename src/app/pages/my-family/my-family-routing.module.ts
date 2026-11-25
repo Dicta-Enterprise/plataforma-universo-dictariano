@@ -20,10 +20,10 @@ const routes: Routes = [
           ),
       },
       {
-        path: 'my-courses',
+        path: 'mis-cursos',
         loadChildren: () =>
-          import('./my-courses/my-courses.module').then(
-            (m) => m.MyCoursesModule,
+          import('./mis-cursos/mis-cursos.module').then(
+            (m) => m.MisCursosModule,
           ),
       },
     ],

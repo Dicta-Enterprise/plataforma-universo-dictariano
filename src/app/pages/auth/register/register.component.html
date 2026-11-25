@@ -36,43 +36,43 @@
     </div>
 
     <form [formGroup]="registerFormPresenter.Form">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
         <div>
-          <label for="nombre" class="block text-gray-300 font-medium mb-1"
+          <label for="firstName" class="block text-gray-300 font-medium mb-1"
             >Nombre</label
           >
           <input
-            id="nombre"
+            id="firstName"
             type="text"
             pInputText
-            formControlName="nombre"
+            formControlName="firstName"
             placeholder="Ingresa tu nombre"
             class="w-full p-3 rounded bg-gray-900 text-white border-none focus:ring-2 focus:ring-cyan-400"
           />
           <small
             class="p-error"
             dictaErrorForm
-            [control]="registerFormPresenter.nombre"
+            [control]="registerFormPresenter.firstName"
           >
           </small>
         </div>
 
         <div>
-          <label for="apellido" class="block text-gray-300 font-medium mb-1"
+          <label for="lastName" class="block text-gray-300 font-medium mb-1"
             >Apellido</label
           >
           <input
-            id="apellido"
+            id="lastName"
             type="text"
             pInputText
-            formControlName="apellido"
+            formControlName="lastName"
             placeholder="Ingresa tu apellido"
             class="w-full p-3 rounded bg-gray-900 text-white border-none focus:ring-2 focus:ring-cyan-400"
           />
           <small
             class="p-error"
             dictaErrorForm
-            [control]="registerFormPresenter.apellido"
+            [control]="registerFormPresenter.lastName"
           >
           </small>
         </div>
