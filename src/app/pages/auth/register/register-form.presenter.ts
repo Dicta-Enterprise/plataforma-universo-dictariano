@@ -8,8 +8,8 @@ import { PasswordValidator } from 'src/app/core/validators/password.validator';
   providedIn: 'root',
 })
 export class RegisterFormPresenter extends StepPresenter<Register> {
-  public firstName!: FormControl;
-  public lastName!: FormControl;
+  public nombre!: FormControl;
+  public apellido!: FormControl;
   public email!: FormControl;
   public password!: FormControl;
   public confirmPassword!: FormControl;
@@ -20,16 +20,16 @@ export class RegisterFormPresenter extends StepPresenter<Register> {
   }
 
   public initForm(): void {
-    this.firstName = new FormControl(null, [
+    this.nombre = new FormControl(null, [
       Validators.required,
       Validators.minLength(2),
-      Validators.maxLength(50),
+      Validators.maxLength(80),
     ]);
 
-    this.lastName = new FormControl(null, [
+    this.apellido = new FormControl(null, [
       Validators.required,
       Validators.minLength(2),
-      Validators.maxLength(50),
+      Validators.maxLength(80),
     ]);
 
     this.email = new FormControl(null, [
@@ -52,8 +52,8 @@ export class RegisterFormPresenter extends StepPresenter<Register> {
     this.initForm();
     this.form = this.fb.group(
       {
-        firstName: this.firstName,
-        lastName: this.lastName,
+        nombre: this.nombre,
+        apellido: this.apellido,
         email: this.email,
         password: this.password,
         confirmPassword: this.confirmPassword,

@@ -1,30 +1,30 @@
 import { AuthCredentials } from './auth-credentials.class';
 
 export class Register extends AuthCredentials {
-  firstName: string;
-  lastName: string;
+  nombre: string;
+  apellido: string;
   confirmPassword: string;
 
   constructor(register: Partial<Register> = {}) {
     super(register);
-    this.firstName = register.firstName || '';
-    this.lastName = register.lastName || '';
+    this.nombre = register.nombre || '';
+    this.apellido = register.apellido || '';
     this.confirmPassword = register.confirmPassword || '';
   }
 
   static fromJson(register: unknown): Register {
     const casted = register as Record<string, unknown>;
     return new Register({
-      firstName: casted['firstName'] as string,
-      lastName: casted['lastName'] as string,
+      nombre: casted['nombre'] as string,
+      apellido: casted['apellido'] as string,
       email: casted['email'] as string,
     });
   }
 
   static toJson(register: Register): unknown {
     return {
-      firstName: register.firstName,
-      lastName: register.lastName,
+      nombre: register.nombre,
+      apellido: register.apellido,
       email: register.email,
       password: register.password,
       confirmPassword: register.confirmPassword,

@@ -4,6 +4,7 @@ import { Subscription } from 'rxjs';
 import { Cursos } from 'src/app/core/class/models';
 import { CursosService } from 'src/app/core/services/models/cursos/cursos.service';
 import { AlertService } from 'src/app/shared/services/alert.service';
+import { CategoriaFacade } from 'src/app/shared/patterns/facade/models/categoria-facade';
 
 @Component({
   selector: 'app-cursos-todos',
@@ -62,9 +63,15 @@ export class CursosTodosComponent implements OnInit, OnDestroy {
     private readonly cursosService: CursosService,
     private readonly alertService: AlertService,
     private readonly route: ActivatedRoute, // <- Inyectar ActivatedRoute
+    private readonly categoriaFacade: CategoriaFacade,
   ) {}
 
   ngOnInit(): void {
+    // "selectedUserType" llega como 'padres'/'jovenes'/'ninos' (desde el home o desde Mis
+    // Cursos), pero curso.categoriaId es el id real de Mongo -- hace falta esta lista para
+    // poder convertir uno al otro al filtrar (ver matchUser en ejecutarFiltradoInterno).
+    this.categoriaFacade.listarCategorias();
+
     // Escuchar los queryParams de la URL al cargar el componente
     this.subscription.add(
       this.route.queryParams.subscribe((params) => {
@@ -84,6 +91,18 @@ export class CursosTodosComponent implements OnInit, OnDestroy {
         }
 
         this.cargarCursos();
+      }),
+    );
+
+    // Las categorias llegan por su propia llamada HTTP, en paralelo a los cursos -- si el
+    // filtro por audiencia ya se aplico antes de que lleguen (categorias$ todavia vacio al
+    // filtrar), hay que re-filtrar apenas esten disponibles, si no "matchUser" nunca encuentra
+    // el id real y queda igual de roto que antes de este fix.
+    this.subscription.add(
+      this.categoriaFacade.categorias$.subscribe((categorias) => {
+        if (categorias.length && this.selectedUserType && this.allCursos.length) {
+          this.ejecutarFiltradoInterno();
+        }
       }),
     );
   }
@@ -143,12 +162,25 @@ export class CursosTodosComponent implements OnInit, OnDestroy {
     return this.selectedUserType !== null || this.selectedTopic !== null;
   }
 
+  // 'padres'/'jovenes'/'ninos' -> id real de la categoria (categoriaId de Cursos es un
+  // ObjectId de Mongo, nunca va a coincidir comparandolo directo contra ese texto).
+  private idCategoriaParaUserType(userType: string): string | null {
+    const normalizado = userType.toLowerCase().replace('ñ', 'n');
+    const categoria = this.categoriaFacade.categorias$.value.find(
+      (cat) => cat.nombre.toLowerCase().replace('ñ', 'n') === normalizado,
+    );
+    return categoria?.id ?? null;
+  }
+
   // Lógica interna para filtrar los cursos
   private ejecutarFiltradoInterno() {
+    const idCategoriaSeleccionada = this.selectedUserType
+      ? this.idCategoriaParaUserType(this.selectedUserType)
+      : null;
+
     this.cursosFiltrados = this.allCursos.filter((curso: Cursos) => {
       const matchUser = this.selectedUserType
-        ? curso.categoriaId?.toLowerCase() ===
-          this.selectedUserType.toLowerCase()
+        ? curso.categoriaId === idCategoriaSeleccionada
         : true;
 
       const matchTopic = this.selectedTopic

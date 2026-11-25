@@ -40,7 +40,7 @@ export class CardCursoComponent {
   }
 
   get estrellas(): boolean[] {
-    const llenas = Math.round(this.curso.rating || 0);
+    const llenas = Math.round(this.curso.valoracion || 0);
     return [1, 2, 3, 4, 5].map(n => n <= llenas);
   }
 

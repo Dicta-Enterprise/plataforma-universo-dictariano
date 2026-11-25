@@ -3,6 +3,25 @@ export interface BeneficioCurso {
   descripcion: string;
 }
 
+export interface QuizModulo {
+  pregunta: string;
+  opciones: string[];
+  respuestaCorrecta: string;
+}
+
+// Módulo (clase/capítulo) de un curso. "esGratis" marca los que se ven sin comprar el curso
+// (vista previa). bunnyVideoId/bunnyLibraryId identifican el video en Bunny Stream -- sin
+// bunnyVideoId el módulo todavía no tiene video cargado.
+export interface ModuloCurso {
+  id: string;
+  nombre: string;
+  orden: number;
+  esGratis: boolean;
+  bunnyVideoId?: string;
+  bunnyLibraryId?: string;
+  quizzes?: QuizModulo[];
+}
+
 export interface ImagenesVersion {
   principal: string;
   secundaria: string;
@@ -38,6 +57,7 @@ export class Cursos {
   categoria?: string;
   planeta?: unknown;
   beneficios?: BeneficioCurso[];
+  modulos?: ModuloCurso[];
 
   constructor(curso: Partial<Cursos> = {}) {
     this.id = curso.id ?? 0;
@@ -64,6 +84,7 @@ export class Cursos {
     this.categoria = curso.categoria;
     this.planeta = curso.planeta;
     this.beneficios = curso.beneficios ?? [];
+    this.modulos = curso.modulos ?? [];
     this.imagenSecundaria = curso.imagenSecundaria ?? '';
 
     this.imagenes = curso.imagenes ?? {
@@ -125,6 +146,9 @@ export class Cursos {
       planeta: casted['planeta'],
       beneficios: Array.isArray(casted['beneficios'])
         ? (casted['beneficios'] as BeneficioCurso[])
+        : [],
+      modulos: Array.isArray(casted['modulos'])
+        ? (casted['modulos'] as ModuloCurso[]).slice().sort((a, b) => a.orden - b.orden)
         : [],
       imagenes,
       // Prioridad: imagen nueva (una sola) > imagen vieja (tablet, la que ya se usaba de respaldo) > pc.

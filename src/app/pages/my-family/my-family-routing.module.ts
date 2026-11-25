@@ -19,6 +19,13 @@ const routes: Routes = [
             (m) => m.MyAccountModule,
           ),
       },
+      {
+        path: 'my-courses',
+        loadChildren: () =>
+          import('./my-courses/my-courses.module').then(
+            (m) => m.MyCoursesModule,
+          ),
+      },
     ],
   },
 ];

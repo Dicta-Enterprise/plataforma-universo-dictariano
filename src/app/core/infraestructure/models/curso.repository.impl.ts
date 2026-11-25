@@ -1,6 +1,6 @@
 import { map, Observable } from 'rxjs';
 import { Cursos } from '../../class/models';
-import { CursoRepository } from '../../repositories/models/curso.repository';
+import { CursoRepository, VideoTokenReproduccion } from '../../repositories/models/curso.repository';
 import { Injectable } from '@angular/core';
 import { environment } from 'environments/environment';
 import { HttpClient } from '@angular/common/http';
@@ -18,7 +18,9 @@ export class CursoRepositoryImpl implements CursoRepository {
   constructor(private httpClient: HttpClient) {}
 
   listarCursosService$(): Observable<Cursos[]> {
-    const url = `${this.base_url}cursos`;
+    // "publico" (no "cursos" a secas, que usa el admin): aqui back-nest quita el video de los
+    // modulos pagos que el visitante no compro -- ver cursos.controller.ts/aplicarCandado.
+    const url = `${this.base_url}cursos/publico`;
     return this.httpClient.get<IGenericArrays<Cursos>>(url).pipe(
       map((response: IGenericArrays<Cursos>) => {
         // No listar cursos deshabilitados desde el admin (estado === false).
@@ -68,5 +70,15 @@ export class CursoRepositoryImpl implements CursoRepository {
           return Cursos.fromJson(response.data);
         }),
       );
+  }
+
+  // Link firmado de Bunny Stream (Token Authentication) para reproducir el video de un modulo --
+  // sin esto, alcanzaba con el bunnyVideoId/bunnyLibraryId (ni siquiera secretos) para ver el
+  // video gratis fuera del sitio. Ver cursos.controller.ts/obtenerVideoToken en back-nest.
+  obtenerVideoTokenService$(cursoId: string, moduloId: string): Observable<VideoTokenReproduccion> {
+    const url = `${this.base_url}cursos/publico/${cursoId}/modulos/${moduloId}/video-token`;
+    return this.httpClient.get<IGeneric<VideoTokenReproduccion>>(url).pipe(
+      map((response) => response.data as unknown as VideoTokenReproduccion),
+    );
   }
 }

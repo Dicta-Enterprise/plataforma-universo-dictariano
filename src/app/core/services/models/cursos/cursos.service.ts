@@ -25,9 +25,10 @@ export class CursosService {
     );
   }
 
-  /** Catálogo público: oculta los cursos desactivados desde el panel (estado false). */
+  /** Catálogo público: oculta los cursos desactivados desde el panel (estado false) y, en los
+   * modulos pagos, el video si el visitante no lo compro -- ver cursos.controller.ts/aplicarCandado. */
   listarCursosActivosService$(): Observable<Cursos[]> {
-    const url = `${this.base_url}cursos`;
+    const url = `${this.base_url}cursos/publico`;
     return this.httpClient.get<IGenericArrays<Cursos>>(url).pipe(
       map((response: IGenericArrays<Cursos>) => {
         return response.data._value
@@ -60,5 +61,15 @@ export class CursosService {
 
   eliminarCursoService$(id: string): Observable<void> {
     return this.httpClient.delete<void>(`${this.base_url}cursos/${id}`);
+  }
+
+  // Link firmado de Bunny Stream (Token Authentication) para reproducir el video de un modulo.
+  // Sin esto, con solo el bunnyVideoId/bunnyLibraryId (que no son secretos) se podia ver el
+  // video gratis fuera del sitio, para siempre. Ver cursos.controller.ts/obtenerVideoToken.
+  obtenerVideoTokenService$(cursoId: string, moduloId: string): Observable<{ url: string; expires: number }> {
+    const url = `${this.base_url}cursos/publico/${cursoId}/modulos/${moduloId}/video-token`;
+    return this.httpClient
+      .get<IGeneric<{ url: string; expires: number }>>(url)
+      .pipe(map((response) => response.data as unknown as { url: string; expires: number }));
   }
 }

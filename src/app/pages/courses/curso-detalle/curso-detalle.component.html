@@ -1,12 +1,30 @@
 <div class="max-w-5xl mx-auto flex flex-col md:flex-row gap-8 bg-[#111827] rounded-2xl shadow-2xl mt-10 p-6 md:p-10">
 
-  <!-- Imagen del curso -->
+  <!-- Imagen del curso, o el reproductor si hay un módulo con video seleccionado -->
   <div class="md:w-1/2 flex items-center justify-center bg-gradient-to-b from-cyan-700/30 to-transparent rounded-xl p-8">
-    <img 
-      [src]="curso?.imagen" 
-      alt="Imagen del curso" 
-      class="w-64 h-64 object-cover rounded-xl shadow-lg border-4 border-cyan-400"
-    />
+    <div *ngIf="videoEmbedUrl as embedUrl; else sinVideo" class="w-full aspect-video rounded-xl overflow-hidden shadow-lg border-4 border-cyan-400">
+      <iframe
+        [src]="embedUrl"
+        loading="lazy"
+        class="w-full h-full"
+        allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+        allowfullscreen
+      ></iframe>
+    </div>
+    <ng-template #sinVideo>
+      <div *ngIf="cargandoVideo" class="w-full aspect-video flex items-center justify-center text-cyan-200">
+        Cargando video...
+      </div>
+      <div *ngIf="errorVideo && !cargandoVideo" class="w-full aspect-video flex items-center justify-center text-center text-red-300 px-4">
+        {{ errorVideo }}
+      </div>
+      <img
+        *ngIf="!cargandoVideo && !errorVideo"
+        [src]="curso?.imagen"
+        alt="Imagen del curso"
+        class="w-64 h-64 object-cover rounded-xl shadow-lg border-4 border-cyan-400"
+      />
+    </ng-template>
   </div>
 
   <!-- Info del curso -->
@@ -25,6 +43,36 @@
       <h2 class="font-semibold text-cyan-300 text-lg mb-2">¿Cuales son los beneficios?</h2>
       <ul *ngFor="let benef of curso?.beneficios" class="list-disc pl-6 space-y-1 text-gray-300">
         <li >{{ benef.titulo }}: {{benef.descripcion}}</li>
+      </ul>
+    </div>
+
+    <!-- Módulos del curso -->
+    <div *ngIf="curso?.modulos?.length" class="mb-4">
+      <h2 class="font-semibold text-cyan-300 text-lg mb-2">Módulos</h2>
+      <ul class="flex flex-col gap-1.5">
+        <li *ngFor="let modulo of curso?.modulos; let i = index">
+          <button
+            type="button"
+            class="w-full flex items-center gap-2.5 text-left px-3 py-2 rounded-lg transition"
+            [class.cursor-not-allowed]="!modulo.bunnyVideoId"
+            [class.opacity-50]="!modulo.bunnyVideoId"
+            [class.bg-cyan-500]="moduloSeleccionado === modulo"
+            [class.text-cyan-950]="moduloSeleccionado === modulo"
+            [class.bg-gray-800]="moduloSeleccionado !== modulo"
+            [class.text-gray-200]="moduloSeleccionado !== modulo"
+            [class.hover:bg-gray-700]="moduloSeleccionado !== modulo && modulo.bunnyVideoId"
+            [disabled]="!modulo.bunnyVideoId"
+            (click)="seleccionarModulo(modulo)"
+          >
+            <span class="text-xs opacity-70 w-5 shrink-0">{{ i + 1 }}</span>
+            <i *ngIf="modulo.bunnyVideoId" class="pi pi-play-circle shrink-0"></i>
+            <i *ngIf="!modulo.bunnyVideoId" class="pi pi-lock shrink-0" title="Este módulo todavía no tiene video"></i>
+            <span class="flex-1 text-sm font-medium">{{ modulo.nombre }}</span>
+            <span *ngIf="modulo.esGratis" class="text-[0.65rem] font-bold uppercase tracking-wide bg-emerald-500 text-emerald-950 px-2 py-0.5 rounded-full shrink-0">
+              Gratis
+            </span>
+          </button>
+        </li>
       </ul>
     </div>
 
