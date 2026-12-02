@@ -52,10 +52,10 @@ export class CardCursoComponent {
     return 'hover:shadow-[0_0_20px_' + this.primary_color + ']';
   }
 
+  // "Ver más" y "Dale play" llevan al mismo lado ahora -- el reproductor real (cuadritos +
+  // video) de /courses/short, para no pasar por la portada intermedia de /courses/detalle.
   irADetalle() {
-    if (this.curso && this.curso.id) {
-      this.router.navigate(['/courses/detalle', this.curso.id]);
-    }
+    this.verShort(this.curso);
   }
 
   agregarAlCarrito(): void {
