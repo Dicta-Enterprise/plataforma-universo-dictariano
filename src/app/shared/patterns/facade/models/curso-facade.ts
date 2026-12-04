@@ -20,7 +20,7 @@ export class CursoFacade {
   ) {}
 
   listarCursos() {
-    this.cursoService.listarCursosService$().subscribe({
+    this.cursoService.listarCursosActivosService$().subscribe({
       next: (response) => {
         this.cursos$.next(response);
         this.alertService.showSuccess('Exito', 'Cursos cargados');
@@ -29,7 +29,7 @@ export class CursoFacade {
   }
 
   listarCursosPadres() {
-    this.cursoService.listarCursosService$().subscribe({
+    this.cursoService.listarCursosActivosService$().subscribe({
       next: (response) => {
         this.cursos$.next(response);
         this.alertService.showSuccess('Exito', 'Cursos cargados');
@@ -37,7 +37,7 @@ export class CursoFacade {
     });
   }
   listarCursosJovenes() {
-    this.cursoService.listarCursosService$().subscribe({
+    this.cursoService.listarCursosActivosService$().subscribe({
       next: (response) => {
         this.cursos$.next(response);
         this.alertService.showSuccess('Exito', 'Cursos cargados');
@@ -45,7 +45,7 @@ export class CursoFacade {
     });
   }
   listarCursosNinos() {
-    this.cursoService.listarCursosService$().subscribe({
+    this.cursoService.listarCursosActivosService$().subscribe({
       next: (response) => {
         this.cursos$.next(response);
         this.alertService.showSuccess('Exito', 'Cursos cargados');

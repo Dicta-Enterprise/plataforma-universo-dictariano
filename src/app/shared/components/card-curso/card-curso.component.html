@@ -24,8 +24,8 @@
         <div
           class="bg-[rgba(100,94,94,0.5)] border-2 border-[#a1a9a9] py-1 px-2.5 rounded-full inline-flex items-center gap-1.5 font-semibold text-xs sm:text-sm backdrop-blur-sm"
         >
-          <i class="pi pi-star-fill text-joven text-xs sm:text-sm"></i>
-          <span>5.0</span>
+          <i class="pi pi-star-fill text-[#f1c40f] text-xs sm:text-sm"></i>
+          <span>{{ curso.valoracion || 0 | number: '1.1-1' }}</span>
         </div>
       </div>
 
@@ -35,19 +35,16 @@
         </div>
         <div class="flex flex-wrap gap-1.5 mt-2">
           <div
-            class="py-1 px-2.5 rounded-full text-[0.65rem] sm:text-xs font-medium bg-[rgba(64,64,64,0.8)]"
-          >
-            Riesgos cibernéticos
-          </div>
-          <div
+            *ngIf="categoriaNombre"
             class="py-1 px-2.5 rounded-full text-[0.65rem] sm:text-xs font-medium text-white bg-[rgba(64,64,64,0.8)] border-[1.5px] border-[var(--dynamic-hover-color)]"
           >
-            Niños
+            {{ categoriaNombre }}
           </div>
           <div
+            *ngIf="curso.duracionSemanas"
             class="py-1 px-2.5 rounded-full text-[0.65rem] sm:text-xs font-medium text-white bg-[rgba(64,64,64,0.8)]"
           >
-            +1
+            {{ curso.duracionSemanas }} sem
           </div>
         </div>
       </div>
@@ -64,7 +61,13 @@
             {{ curso.nombre }}
           </h2>
           <div class="font-semibold text-xs sm:text-base">
-            Col $ {{ curso.precio }}
+            Col $ {{ curso.precio | number: '1.0-0' }}
+          </div>
+          <div
+            *ngIf="curso.fechaInicio"
+            class="text-[0.6rem] sm:text-xs opacity-80 leading-tight"
+          >
+            Inicia {{ curso.fechaInicio | date: 'dd/MM/yyyy' : 'UTC' }}
           </div>
         </div>
 
@@ -74,8 +77,8 @@
           >
             <img
               [src]="
-                curso.imagen.startsWith('https')
-                  ? curso.imagen
+                (curso.imagenSecundaria || curso.imagen).startsWith('https')
+                  ? curso.imagenSecundaria || curso.imagen
                   : '/assets/loaders/bottle-loader.gif'
               "
               class="w-full h-full object-cover block"
@@ -83,12 +86,12 @@
             />
           </div>
 
-          <div class="flex gap-0.5 text-joven">
-            <i class="pi pi-star-fill !text-[0.6rem] sm:!text-xs"></i>
-            <i class="pi pi-star-fill !text-[0.6rem] sm:!text-xs"></i>
-            <i class="pi pi-star-fill !text-[0.6rem] sm:!text-xs"></i>
-            <i class="pi pi-star-fill !text-[0.6rem] sm:!text-xs"></i>
-            <i class="pi pi-star-fill !text-[0.6rem] sm:!text-xs"></i>
+          <div class="flex gap-0.5 text-[#f1c40f]">
+            <i
+              *ngFor="let llena of estrellas"
+              class="pi !text-[0.6rem] sm:!text-xs"
+              [ngClass]="llena ? 'pi-star-fill' : 'pi-star'"
+            ></i>
           </div>
         </div>
       </div>
@@ -96,11 +99,7 @@
       <p
         class="text-[0.7rem] sm:text-xs leading-tight sm:leading-relaxed text-left line-clamp-3 sm:line-clamp-6"
       >
-        Lorem ipsum dolor sit amet consectetur adipisicing elit. Ipsum dolorum,
-        consectetur odit consequuntur doloribus rerum quam aut atque dignissimos
-        culpa veritatis. Lorem ipsum dolor sit amet consectetur adipisicing
-        elit. Ipsum dolorum, consectetur odit consequuntur doloribus rerum quam
-        aut atque dignissimos culpa veritatis.
+        {{ curso.resumenDescripcion || curso.descripcion }}
       </p>
 
       <button
@@ -114,49 +113,32 @@
         ></i>
       </button>
 
-      <h2
-        class="text-xs sm:text-sm font-bold text-center text-[var(--dynamic-hover-color)] mt-auto"
-      >
-        Beneficios
-      </h2>
+      <ng-container *ngIf="beneficiosVisibles.length">
+        <h2
+          class="text-xs sm:text-sm font-bold text-center text-[var(--dynamic-hover-color)] mt-auto"
+        >
+          Beneficios
+        </h2>
 
-      <div class="grid grid-cols-3 gap-1.5 my-1 mx-1">
-        <div
-          class="bg-white/10 border border-white/10 rounded-xl py-1.5 px-1 flex flex-col items-center text-center gap-1"
-        >
-          <i
-            class="pi pi-eye text-xs sm:text-base text-[var(--dynamic-hover-color)]"
-          ></i>
-          <span
-            class="text-[0.55rem] sm:text-[0.65rem] font-medium leading-tight"
-            >Conciencia Crítica</span
+        <div class="grid grid-cols-3 gap-1.5 my-1 mx-1">
+          <div
+            *ngFor="let beneficio of beneficiosVisibles; let i = index"
+            class="bg-white/10 border border-white/10 rounded-xl py-1.5 px-1 flex flex-col items-center text-center gap-1"
+            [title]="beneficio.descripcion"
           >
+            <i
+              class="pi text-xs sm:text-base text-[var(--dynamic-hover-color)]"
+              [ngClass]="iconosBeneficio[i % iconosBeneficio.length]"
+            ></i>
+            <span
+              class="text-[0.55rem] sm:text-[0.65rem] font-medium leading-tight line-clamp-2"
+              >{{ beneficio.titulo }}</span
+            >
+          </div>
         </div>
-        <div
-          class="bg-white/10 border border-white/10 rounded-xl py-1.5 px-1 flex flex-col items-center text-center gap-1"
-        >
-          <i
-            class="pi pi-shield text-xs sm:text-base text-[var(--dynamic-hover-color)]"
-          ></i>
-          <span
-            class="text-[0.55rem] sm:text-[0.65rem] font-medium leading-tight"
-            >Acción Segura</span
-          >
-        </div>
-        <div
-          class="bg-white/10 border border-white/10 rounded-xl py-1.5 px-1 flex flex-col items-center text-center gap-1"
-        >
-          <i
-            class="pi pi-users text-xs sm:text-base text-[var(--dynamic-hover-color)]"
-          ></i>
-          <span
-            class="text-[0.55rem] sm:text-[0.65rem] font-medium leading-tight"
-            >Inclusión Real</span
-          >
-        </div>
-      </div>
+      </ng-container>
 
-      <div class="w-full flex flex-col gap-2">
+      <div class="w-full flex flex-col gap-2" [class.mt-auto]="!beneficiosVisibles.length">
         <!-- Botón Agregar al Carrito -->
         <button
           class="w-full py-2 px-3 rounded-xl bg-[var(--dynamic-hover-color)] border border-[var(--dynamic-hover-color-sec)] text-black font-bold text-xs sm:text-sm flex items-center justify-center gap-2 hover:bg-[var(--dynamic-hover-color-sec)] cursor-pointer transition-all duration-300 shadow-md"

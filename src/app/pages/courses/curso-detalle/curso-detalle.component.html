@@ -1,12 +1,51 @@
 <div class="max-w-5xl mx-auto flex flex-col md:flex-row gap-8 bg-[#111827] rounded-2xl shadow-2xl mt-10 p-6 md:p-10">
 
-  <!-- Imagen del curso -->
-  <div class="md:w-1/2 flex items-center justify-center bg-gradient-to-b from-cyan-700/30 to-transparent rounded-xl p-8">
-    <img 
-      [src]="curso?.imagen" 
-      alt="Imagen del curso" 
-      class="w-64 h-64 object-cover rounded-xl shadow-lg border-4 border-cyan-400"
-    />
+  <!-- Portada del curso -- el reproductor real (estilo "cuadritos" de Wilson, con el token
+  firmado de Bunny) vive en /courses/short; acá solo se entra con el botón de play. -->
+  <div class="md:w-1/2 flex flex-col gap-3">
+    <div class="w-full aspect-video rounded-xl overflow-hidden shadow-lg border-4 border-cyan-400 bg-gradient-to-b from-cyan-700/30 to-[#0b1220] relative group/thumb">
+      <img
+        [src]="curso?.imagen"
+        alt="Imagen del curso"
+        class="w-full h-full object-cover"
+      />
+      <div
+        *ngIf="primerModuloConVideo as modulo; else sinVideo"
+        class="absolute inset-0 bg-black/25 group-hover/thumb:bg-black/45 transition-colors flex items-center justify-center"
+      >
+        <button
+          type="button"
+          (click)="reproducir(modulo)"
+          class="flex flex-col items-center gap-1.5 cursor-pointer"
+        >
+          <span class="w-16 h-16 rounded-full bg-black/35 backdrop-blur-xl shadow-lg flex items-center justify-center text-white hover:scale-110 hover:bg-black/55 transition-all">
+            <i class="pi pi-play text-2xl ml-0.5"></i>
+          </span>
+          <span class="text-xs font-semibold text-white bg-black/50 backdrop-blur-sm px-2.5 py-1 rounded-full">
+            Ver curso
+          </span>
+        </button>
+      </div>
+      <ng-template #sinVideo>
+        <div class="absolute inset-0 bg-black/45 flex items-center justify-center text-center text-gray-300 text-sm px-6">
+          Este curso todavía no tiene video cargado.
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- Meta: rating, duracion y cantidad de modulos -- mismo tipo de dato que muestra Platzi
+    debajo del titulo de un curso (nivel/clases/horas), adaptado a lo que ya tenemos nosotros. -->
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-gray-300 px-1">
+      <span class="flex items-center gap-1 text-amber-400 font-semibold">
+        <i class="pi pi-star-fill"></i>{{ curso?.valoracion ?? 0 | number: '1.1-1' }}
+      </span>
+      <span class="flex items-center gap-1.5">
+        <i class="pi pi-clock"></i>{{ curso?.duracionSemanas }} semanas
+      </span>
+      <span class="flex items-center gap-1.5" *ngIf="curso?.modulos?.length">
+        <i class="pi pi-book"></i>{{ curso?.modulos?.length }} módulos
+      </span>
+    </div>
   </div>
 
   <!-- Info del curso -->
@@ -14,18 +53,64 @@
     <!-- Encabezado -->
     <div>
       <span class="inline-block bg-cyan-500 text-cyan-900 px-3 py-1 rounded font-bold text-xs mb-3 uppercase tracking-wide">
-        {{ curso?.categoria | titlecase }}
+        {{ categoriaNombre | titlecase }}
       </span>
       <h1 class="text-3xl md:text-4xl font-extrabold mb-4 text-white">{{ curso?.nombre }}</h1>
-      <p class="text-lg text-gray-200 mb-5">{{ curso?.descripcion }}</p>
+      <p class="text-lg text-gray-200 mb-5">{{ curso?.resumenDescripcion || curso?.descripcion }}</p>
     </div>
 
-    <!-- Beneficios/temario -->
-    <div class="mb-4">
-      <h2 class="font-semibold text-cyan-300 text-lg mb-2">¿Cuales son los beneficios?</h2>
-      <ul *ngFor="let benef of curso?.beneficios" class="list-disc pl-6 space-y-1 text-gray-300">
-        <li >{{ benef.titulo }}: {{benef.descripcion}}</li>
+    <!-- Beneficios -- solo se muestra si el curso tiene beneficios cargados (no todos los
+    cursos reales los tienen todavia); estilo tipo chip, igual que ya usa app-card-curso. -->
+    <div class="mb-4" *ngIf="curso?.beneficios?.length">
+      <h2 class="font-semibold text-cyan-300 text-lg mb-2.5">¿Cuáles son los beneficios?</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div
+          *ngFor="let benef of curso?.beneficios"
+          class="flex items-start gap-2.5 bg-white/5 border border-white/10 rounded-xl px-3 py-2.5"
+        >
+          <i class="pi pi-check-circle text-cyan-300 mt-0.5 shrink-0"></i>
+          <div>
+            <p class="text-sm font-semibold text-gray-100 leading-tight">{{ benef.titulo }}</p>
+            <p class="text-xs text-gray-400 leading-snug mt-0.5">{{ benef.descripcion }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Módulos del curso -- la mayoría de los 210 cursos reales todavía no tienen módulos
+    cargados; en vez de ocultar toda la sección (se veía incompleta), se deja el mismo
+    "cuadrito" como aviso de que el contenido llega después. -->
+    <div *ngIf="curso" class="mb-4">
+      <h2 class="font-semibold text-cyan-300 text-lg mb-2">
+        Módulos<span *ngIf="curso.modulos?.length"> ({{ curso.modulos?.length }})</span>
+      </h2>
+      <ul *ngIf="curso.modulos?.length; else sinModulos" class="flex flex-col gap-1.5">
+        <li *ngFor="let modulo of curso.modulos; let i = index">
+          <button
+            type="button"
+            class="w-full flex items-center gap-2.5 text-left px-3 py-2 rounded-lg transition bg-gray-800 text-gray-200"
+            [class.cursor-not-allowed]="!modulo.bunnyVideoId"
+            [class.opacity-50]="!modulo.bunnyVideoId"
+            [class.hover:bg-gray-700]="modulo.bunnyVideoId"
+            [disabled]="!modulo.bunnyVideoId"
+            (click)="reproducir(modulo)"
+          >
+            <span class="text-xs opacity-70 w-5 shrink-0">{{ i + 1 }}</span>
+            <i *ngIf="modulo.bunnyVideoId" class="pi pi-play-circle shrink-0"></i>
+            <i *ngIf="!modulo.bunnyVideoId" class="pi pi-lock shrink-0" title="Este módulo todavía no tiene video"></i>
+            <span class="flex-1 text-sm font-medium">{{ modulo.nombre }}</span>
+            <span *ngIf="modulo.esGratis" class="text-[0.65rem] font-bold uppercase tracking-wide bg-emerald-500 text-emerald-950 px-2 py-0.5 rounded-full shrink-0">
+              Gratis
+            </span>
+          </button>
+        </li>
       </ul>
+      <ng-template #sinModulos>
+        <div class="flex items-center gap-2.5 px-3 py-3 rounded-lg border border-dashed border-gray-700 text-gray-400 text-sm">
+          <i class="pi pi-clock shrink-0"></i>
+          Los módulos de este curso todavía no están cargados.
+        </div>
+      </ng-template>
     </div>
 
     <!-- Acciones y precio -->

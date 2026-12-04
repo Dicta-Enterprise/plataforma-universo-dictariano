@@ -3,6 +3,25 @@ export interface BeneficioCurso {
   descripcion: string;
 }
 
+export interface QuizModulo {
+  pregunta: string;
+  opciones: string[];
+  respuestaCorrecta: string;
+}
+
+// Módulo (clase/capítulo) de un curso. "esGratis" marca los que se ven sin comprar el curso
+// (vista previa). bunnyVideoId/bunnyLibraryId identifican el video en Bunny Stream -- sin
+// bunnyVideoId el módulo todavía no tiene video cargado.
+export interface ModuloCurso {
+  id: string;
+  nombre: string;
+  orden: number;
+  esGratis: boolean;
+  bunnyVideoId?: string;
+  bunnyLibraryId?: string;
+  quizzes?: QuizModulo[];
+}
+
 export interface ImagenesVersion {
   principal: string;
   secundaria: string;
@@ -25,6 +44,9 @@ export class Cursos {
   estado: boolean;
   imagenes: CursoImagenes;
   imagen: string;
+  // Las tarjetas de curso solo muestran `imagen` -- se guarda por si alguna pantalla
+  // la necesita (igual que ya existe `imagenes.<tamaño>.secundaria`).
+  imagenSecundaria: string;
   duracionSemanas: number;
   profesorId: string;
   categoriaId: string;
@@ -35,6 +57,7 @@ export class Cursos {
   categoria?: string;
   planeta?: unknown;
   beneficios?: BeneficioCurso[];
+  modulos?: ModuloCurso[];
 
   constructor(curso: Partial<Cursos> = {}) {
     this.id = curso.id ?? 0;
@@ -61,6 +84,8 @@ export class Cursos {
     this.categoria = curso.categoria;
     this.planeta = curso.planeta;
     this.beneficios = curso.beneficios ?? [];
+    this.modulos = curso.modulos ?? [];
+    this.imagenSecundaria = curso.imagenSecundaria ?? '';
 
     this.imagenes = curso.imagenes ?? {
       mobile: { principal: '', secundaria: '' },
@@ -74,6 +99,10 @@ export class Cursos {
 
   static fromJson(json: unknown): Cursos {
     const casted = (json as Record<string, unknown>) ?? {};
+    // "imagenes" trae dos formas segun cuando se creo el curso: la nueva (una sola imagen,
+    // "imagenes.principal", cursos subidos con Bunny desde el 1-oct-2026) o la vieja (3 tamaños
+    // de pantalla x 2 imagenes, "imagenes.pc/tablet/mobile.principal", cursos con Cloudinary).
+    const imagenesNuevas = casted['imagenes'] as { principal?: string } | null | undefined;
     const rawImagenes = (casted['imagenes'] as CursoImagenes) ?? {};
 
     const imagenes: CursoImagenes = {
@@ -118,8 +147,13 @@ export class Cursos {
       beneficios: Array.isArray(casted['beneficios'])
         ? (casted['beneficios'] as BeneficioCurso[])
         : [],
+      modulos: Array.isArray(casted['modulos'])
+        ? (casted['modulos'] as ModuloCurso[]).slice().sort((a, b) => a.orden - b.orden)
+        : [],
       imagenes,
-      imagen: imagenes.pc.principal,
+      // Prioridad: imagen nueva (una sola) > imagen vieja (tablet, la que ya se usaba de respaldo) > pc.
+      imagen: imagenesNuevas?.principal || imagenes.tablet.principal || imagenes.pc.principal,
+      imagenSecundaria: imagenes.mobile.secundaria || imagenes.tablet.secundaria || '',
     });
   }
 
