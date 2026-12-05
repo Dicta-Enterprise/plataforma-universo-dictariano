@@ -23,13 +23,13 @@ export class RegisterFormPresenter extends StepPresenter<Register> {
     this.firstName = new FormControl(null, [
       Validators.required,
       Validators.minLength(2),
-      Validators.maxLength(50),
+      Validators.maxLength(80),
     ]);
 
     this.lastName = new FormControl(null, [
       Validators.required,
       Validators.minLength(2),
-      Validators.maxLength(50),
+      Validators.maxLength(80),
     ]);
 
     this.email = new FormControl(null, [

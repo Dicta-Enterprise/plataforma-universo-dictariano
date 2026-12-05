@@ -1,62 +1,42 @@
-import {
-  Component,
-  OnInit,
-  AfterViewInit,
-  ViewChild,
-  ElementRef,
-} from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Location } from '@angular/common';
-import { Cursos } from 'src/app/core/class/models';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { take } from 'rxjs/operators';
+import {
+  Cursos,
+  ModuloCurso,
+} from 'src/app/core/class/models/cursos/Cursos.class';
 import { CursoFacade } from 'src/app/shared/patterns/facade/models/curso-facade';
+import { CursosService } from 'src/app/core/services/models/cursos/cursos.service';
 import { CartService } from 'src/app/core/services/cart/cart.service';
-import { AuthService } from 'src/app/pages/auth/services/auth.service';
-
-export interface Lesson {
-  id: number;
-  number: number;
-  title: string;
-  videoUrl: string;
-  isLocked: boolean;
-  likesCount?: string;
-  commentsCount?: number;
-}
 
 @Component({
   selector: 'app-curso-short',
   templateUrl: './curso-short.component.html',
 })
-export class CursoShortComponent implements OnInit, AfterViewInit {
+export class CursoShortComponent implements OnInit {
   constructor(
-    private readonly router: Router,
     private readonly route: ActivatedRoute,
+    private readonly router: Router,
     private readonly location: Location,
     private readonly cursoFacade: CursoFacade,
+    private readonly cursosService: CursosService,
     private readonly cart: CartService,
-    public auth: AuthService,
+    private readonly sanitizer: DomSanitizer,
   ) {}
 
-  // Referencia al elemento <video> en el HTML
-  @ViewChild('videoPlayer') videoPlayer!: ElementRef<HTMLVideoElement>;
-
   courseData: Cursos | undefined;
+  moduloActual: ModuloCurso | null = null;
 
-  currentLesson: Lesson | null = null;
-  isPlaying = false;
-  isMuted = false;
-  videoProgress = 0;
+  // Link firmado de Bunny (vence en 1h) -- se pide al backend en cada cambio de módulo, nunca se
+  // arma acá con el bunnyVideoId/bunnyLibraryId a mano. Ver cursos.controller.ts en back-nest.
+  videoEmbedUrl: SafeResourceUrl | null = null;
+  cargandoVideo = false;
+  errorVideo = '';
 
-  // Logica del modal para mostrar la lección bloqueada
   showLockedModal = false;
-  selectedLockedLesson: Lesson | null = null;
-
-  lessons: Lesson[] = Array.from({ length: 12 }, (_, i) => ({
-    id: i + 1,
-    number: i + 1,
-    title: i === 0 ? 'Introducción al curso' : `Clase ${i + 1}`,
-    videoUrl: 'https://www.w3schools.com/html/mov_bbb.mp4',
-    isLocked: i >= 3,
-  }));
+  mostrarBeneficios = false;
 
   ngOnInit(): void {
     this.cursoFacade.listarCursos();
@@ -65,122 +45,100 @@ export class CursoShortComponent implements OnInit, AfterViewInit {
       const id = this.route.snapshot.paramMap.get('id');
       if (id && listaCursos.length > 0) {
         this.courseData = listaCursos.find((c) => c.id.toString() === id);
+        if (this.courseData && !this.moduloActual) {
+          const moduloIdDesdeUrl =
+            this.route.snapshot.queryParamMap.get('modulo');
+          const modulos = this.courseData.modulos ?? [];
+          const preseleccionado = moduloIdDesdeUrl
+            ? modulos.find((m) => m.id === moduloIdDesdeUrl && m.bunnyVideoId)
+            : undefined;
+          const primero =
+            preseleccionado ?? modulos.find((m) => m.bunnyVideoId);
+          if (primero) this.selectLesson(primero);
+        }
       }
     });
-
-    if (this.lessons.length > 0) {
-      this.currentLesson = this.lessons[0];
-    }
   }
 
-  // Se ejecuta cuando la vista y el DOM ya están completamente renderizados
-  ngAfterViewInit(): void {
-    this.playVideoSafely();
+  get modulos(): ModuloCurso[] {
+    return this.courseData?.modulos ?? [];
   }
 
-  togglePlay(): void {
-    const video = this.videoPlayer?.nativeElement;
-    if (!video) return;
-
-    if (video.paused) {
-      video
-        .play()
-        .then(() => {
-          this.isPlaying = true;
-        })
-        .catch(() => {
-          this.isPlaying = false;
-        });
-    } else {
-      video.pause();
-      this.isPlaying = false;
-    }
-  }
-
-  private playVideoSafely() {
-    const video = this.videoPlayer?.nativeElement;
-    if (video) {
-      video
-        .play()
-        .then(() => {
-          this.isPlaying = true;
-        })
-        .catch(() => {
-          this.isPlaying = false;
-        });
-    }
-  }
-
-  toggleMute(): void {
-    this.isMuted = !this.isMuted;
-  }
-
-  agregarAlCarrito(): void {
-    if (!this.courseData) return;
-    this.cart.addToCart(this.courseData);
+  // Por defecto el curso se trata como "no comprado" (manda a Comprar curso) -- incluyendo los
+  // que todavia no tienen modulos cargados (la mayoria de los 210 cursos reales, hoy). Solo se
+  // considera comprado si hay evidencia real: al menos un modulo pago que SI trae bunnyVideoId,
+  // es decir que aplicarCandado() lo dejo pasar porque esa cuenta si lo compro (ver
+  // cursos.controller.ts). Un curso con modulos pero todos gratis tampoco necesita compra.
+  get cursoBloqueado(): boolean {
+    if (this.modulos.length === 0) return true;
+    const modulosPagos = this.modulos.filter((m) => !m.esGratis);
+    if (modulosPagos.length === 0) return false;
+    return !modulosPagos.some((m) => m.bunnyVideoId);
   }
 
   goBack(): void {
     this.location.back();
   }
 
-  // Método que se ejecuta cuando el usuario hace clic en una lección
-  selectLesson(lesson: Lesson): void {
-    if (lesson.isLocked) {
-      this.selectedLockedLesson = lesson;
-      this.showLockedModal = true;
+  selectLesson(modulo: ModuloCurso): void {
+    if (!this.courseData) return;
 
-      this.isPlaying = false;
-      if (this.videoPlayer?.nativeElement) {
-        this.videoPlayer.nativeElement.pause();
+    if (!modulo.bunnyVideoId) {
+      // Pago y bloqueado -> directo a comprar, no tiene sentido mostrarle un modal generico.
+      // Gratis sin video -> es un hueco de contenido (modulo real que aun no se cargo), ahi si
+      // aplica avisarle que todavia no esta disponible.
+      if (!modulo.esGratis) {
+        this.comprarCurso();
+      } else {
+        this.showLockedModal = true;
       }
-    } else {
-      this.currentLesson = lesson;
-      this.isPlaying = true;
+      return;
+    }
 
-      // Damos un respiro al DOM para que cargue la nueva URL y reproducimos
-      setTimeout(() => {
-        this.playVideoSafely();
+    this.moduloActual = modulo;
+    this.videoEmbedUrl = null;
+    this.errorVideo = '';
+    this.cargandoVideo = true;
+
+    this.cursosService
+      .obtenerVideoTokenService$(this.courseData.id.toString(), modulo.id)
+      .pipe(take(1))
+      .subscribe({
+        next: ({ url }) => {
+          this.cargandoVideo = false;
+          this.videoEmbedUrl =
+            this.sanitizer.bypassSecurityTrustResourceUrl(url);
+        },
+        error: (error) => {
+          this.cargandoVideo = false;
+          this.errorVideo =
+            error?.error?.message ?? 'No se pudo cargar el video.';
+        },
       });
-    }
   }
 
-  onObtenerPase() {
-    this.closeLockedModal();
-    this.router.navigate(['/cart']);
-  }
-
-  closeLockedModal() {
+  closeLockedModal(): void {
     this.showLockedModal = false;
-    this.selectedLockedLesson = null;
-
-    // Al cerrar el modal, reanudamos la reproducción
-    this.isPlaying = true;
-    setTimeout(() => {
-      this.playVideoSafely();
-    });
   }
 
-  // Método para avanzar a la siguiente lección
   nextLesson(): void {
-    if (!this.currentLesson || this.lessons.length === 0) return;
-
-    const currentIndex = this.lessons.findIndex(
-      (l) => l.id === this.currentLesson?.id,
+    if (!this.moduloActual || this.modulos.length === 0) return;
+    const indiceActual = this.modulos.findIndex(
+      (m) => m.id === this.moduloActual?.id,
     );
-
-    if (currentIndex !== -1 && currentIndex < this.lessons.length - 1) {
-      const nextItem = this.lessons[currentIndex + 1];
-      // Reutilizamos tu lógica existente para validar si está bloqueada o no
-      this.selectLesson(nextItem);
+    if (indiceActual !== -1 && indiceActual < this.modulos.length - 1) {
+      this.selectLesson(this.modulos[indiceActual + 1]);
     }
   }
 
-  // Método que se ejecuta constantemente mientras el video avanza
-  updateProgress(event: Event): void {
-    const video = event.target as HTMLVideoElement;
-    if (video.duration) {
-      this.videoProgress = (video.currentTime / video.duration) * 100;
-    }
+  toggleBeneficios(): void {
+    this.mostrarBeneficios = !this.mostrarBeneficios;
+  }
+
+  comprarCurso(): void {
+    if (!this.courseData) return;
+    this.cart.addToCart(this.courseData);
+    this.showLockedModal = false;
+    this.router.navigate(['/cart']);
   }
 }

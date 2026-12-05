@@ -51,13 +51,69 @@
         *ngFor="let curso of cursosActuales"
         class="bg-[#121214] border border-[#2b2b2e] rounded-2xl overflow-hidden shadow-lg flex flex-col w-full max-w-sm hover:border-gray-500 transition-all duration-300"
       >
-        <!-- Imagen del Curso -->
-        <div class="relative h-48 w-full overflow-hidden bg-gray-900">
+        <!-- Imagen del Curso + boton Play difuminado (estilo "seguir viendo" de Platzi/Netflix) -->
+        <div
+          class="relative h-48 w-full overflow-hidden bg-gray-900 group/thumb"
+        >
           <img
             [src]="curso.imagen"
             [alt]="curso.titulo"
             class="w-full h-full object-cover"
           />
+          <div
+            class="absolute inset-0 bg-black/25 group-hover/thumb:bg-black/45 transition-colors flex items-center justify-center"
+          >
+            <a
+              *ngIf="curso.cursoId; else proximamente"
+              [routerLink]="['/courses/short', curso.cursoId]"
+              class="flex flex-col items-center gap-1.5 cursor-pointer"
+            >
+              <span
+                class="w-14 h-14 rounded-full bg-black/35 backdrop-blur-xl shadow-lg flex items-center justify-center text-white hover:scale-110 hover:bg-black/55 transition-all"
+              >
+                <i class="pi pi-play text-xl ml-0.5"></i>
+              </span>
+              <span
+                class="text-[11px] font-semibold text-white bg-black/50 backdrop-blur-sm px-2.5 py-1 rounded-full"
+              >
+                {{ etiquetaPlay(curso) }}
+              </span>
+            </a>
+            <!-- Curso mock sin contraparte real con video cargado todavia -- ver nota en
+            mis-cursos.component.ts junto a CURSO_ID_PILOTO. -->
+            <ng-template #proximamente>
+              <span
+                class="flex flex-col items-center gap-1.5 opacity-70 cursor-not-allowed"
+              >
+                <span
+                  class="w-14 h-14 rounded-full bg-black/25 backdrop-blur-xl shadow-lg flex items-center justify-center text-white/70"
+                >
+                  <i class="pi pi-lock text-lg"></i>
+                </span>
+                <span
+                  class="text-[11px] font-semibold text-white/80 bg-black/40 backdrop-blur-sm px-2.5 py-1 rounded-full"
+                >
+                  Próximamente
+                </span>
+              </span>
+            </ng-template>
+          </div>
+
+          <!-- Barra de progreso sobre la imagen, igual que Platzi/Netflix -->
+          <div
+            *ngIf="curso.progreso > 0"
+            class="absolute bottom-0 left-0 right-0 h-1 bg-white/20"
+          >
+            <div
+              class="h-full"
+              [ngClass]="{
+                'bg-padre': curso.nombre === 'TOTIS',
+                'bg-joven': curso.nombre === 'JOVEN',
+                'bg-nino': curso.nombre === 'NIÑO',
+              }"
+              [style.width.%]="curso.progreso"
+            ></div>
+          </div>
         </div>
 
         <!-- Información del Curso -->
