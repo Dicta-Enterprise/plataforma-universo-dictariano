@@ -3,6 +3,7 @@ import { BehaviorSubject } from 'rxjs';
 import { filter, map, take } from 'rxjs/operators';
 import { Router } from '@angular/router';
 import { AuthApiService } from './auth-api.service';
+import { TempAccountService } from './temp-account.service';
 import { CartService } from 'src/app/core/services/cart/cart.service';
 import { CartStorageService } from 'src/app/core/services/cart/cart-storage.service';
 import { CursosService } from 'src/app/core/services/models/cursos/cursos.service';
@@ -27,6 +28,7 @@ export class AuthService {
   constructor(
     private router: Router,
     private authApiService: AuthApiService,
+    private tempAccountService: TempAccountService,
     private cartService: CartService,
     private cartStorage: CartStorageService,
     private cursosService: CursosService,
@@ -41,6 +43,7 @@ export class AuthService {
       this.authApiService.profile().subscribe({
         next: (user: IJwtPayload) => {
           this.userSubject.next(user);
+          this.tempAccountService.clearTempAccount();
 
           const rawId = user?.id ?? user?.sub;
           const userId =
@@ -78,6 +81,7 @@ export class AuthService {
       .subscribe({
         next: (user) => {
           this.userSubject.next(user);
+          this.tempAccountService.clearTempAccount();
           this.sessionCheckedSubject.next(true);
 
           const rawId = user?.id ?? user?.sub;
@@ -126,6 +130,7 @@ export class AuthService {
 
   logout(): void {
     this.userSubject.next(null);
+    this.tempAccountService.clearTempAccount();
     this.sessionCheckedSubject.next(true);
     this.cartService.setUserSession(false, null);
     this.cartStorage.restoreExpiration();
@@ -141,5 +146,9 @@ export class AuthService {
 
   getUserImg(): string {
     return this.userImgSubject.getValue();
+  }
+
+  get hasTempAccount(): boolean {
+    return this.tempAccountService.isTempAccountActive;
   }
 }

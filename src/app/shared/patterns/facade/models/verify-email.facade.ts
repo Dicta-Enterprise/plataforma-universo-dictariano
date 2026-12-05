@@ -4,9 +4,7 @@ import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { RegisterFacade } from 'src/app/shared/patterns/facade/models/register-facade';
 import { VerifyEmailService } from 'src/app/pages/auth/services/verify-email.service';
-import { AuthService } from 'src/app/pages/auth/services/auth.service';
-import { LoginService } from 'src/app/pages/auth/services/login.service';
-import { Login } from 'src/app/core/class/auth/login.class';
+import { TempAccountService } from 'src/app/pages/auth/services/temp-account.service';
 import { CartService } from 'src/app/core/services/cart/cart.service';
 import { CursosService } from 'src/app/core/services/models/cursos/cursos.service';
 
@@ -18,10 +16,9 @@ export class VerifyEmailFacade {
   constructor(
     private readonly verifyEmailService: VerifyEmailService,
     private readonly registerFacade: RegisterFacade,
+    private readonly tempAccountService: TempAccountService,
     private readonly messageService: MessageService,
     private readonly router: Router,
-    private readonly authService: AuthService,
-    private readonly loginService: LoginService,
     private readonly cartService: CartService,
     private readonly cursosService: CursosService,
   ) {}
@@ -31,7 +28,6 @@ export class VerifyEmailFacade {
       this.registerFacade.getEmail() ||
       sessionStorage.getItem('pendingVerifyEmail') ||
       '';
-    const password = sessionStorage.getItem('pendingRegisterPassword') || '';
 
     this.loading$.next(true);
 
@@ -39,63 +35,68 @@ export class VerifyEmailFacade {
       .verificarEmail(email, code)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => {
+        next: (response: unknown) => {
+          const existingTemp = this.tempAccountService.getTempAccount();
+          const resObj =
+            response && typeof response === 'object'
+              ? (response as Record<string, unknown>)
+              : {};
+
+          const storedEmail =
+            existingTemp && typeof existingTemp['email'] === 'string'
+              ? existingTemp['email']
+              : '';
+
+          this.tempAccountService.setTempAccount({
+            ...existingTemp,
+            email: storedEmail || email,
+            verified: true,
+            id:
+              (resObj['id'] as string | number | undefined) ?? existingTemp?.id,
+            tempToken:
+              (resObj['tempToken'] as string | undefined) ??
+              (resObj['token'] as string | undefined) ??
+              existingTemp?.tempToken,
+            expiresAt:
+              (resObj['expiresAt'] as string | number | undefined) ??
+              existingTemp?.expiresAt,
+          });
+
           this.registerFacade.clearEmail();
           sessionStorage.removeItem('pendingVerifyEmail');
           sessionStorage.removeItem('verifyCodeSentAt');
           sessionStorage.removeItem('pendingRegisterPassword');
 
-          const credencialesLogin = new Login({ email, password });
+          const isCarrito = sessionStorage.getItem('isCarrito') === 'true';
+          const cursoId = sessionStorage.getItem('pendingCursoId');
 
-          this.loginService
-            .iniciarSesion(credencialesLogin)
-            .pipe(takeUntil(this.destroy$))
-            .subscribe({
-              next: () => {
-                this.loading$.next(false);
-                this.authService.login();
+          if (isCarrito && cursoId) {
+            sessionStorage.removeItem('isCarrito');
+            sessionStorage.removeItem('pendingCursoId');
 
-                const isCarrito =
-                  sessionStorage.getItem('isCarrito') === 'true';
-                const cursoId = sessionStorage.getItem('pendingCursoId');
-
-                if (isCarrito && cursoId) {
-                  sessionStorage.removeItem('isCarrito');
-                  sessionStorage.removeItem('pendingCursoId');
-
-                  this.cursosService
-                    .listarCursosService$()
-                    .pipe(takeUntil(this.destroy$))
-                    .subscribe({
-                      next: (cursos) => {
-                        const cursoEncontrado = cursos.find(
-                          (c) => String(c.id) === String(cursoId),
-                        );
-                        if (cursoEncontrado) {
-                          this.cartService.addToCart(cursoEncontrado);
-                        }
-                        this.router.navigate(['/cart']);
-                      },
-                      error: () => {
-                        this.router.navigate(['/cart']);
-                      },
-                    });
-                } else {
-                  this.router.navigate(['/']);
-                }
-
-                this.messageService.add({
-                  key: 'global',
-                  severity: 'success',
-                  summary: '¡Cuenta verificada!',
-                  detail: 'Has iniciado sesión exitosamente.',
-                });
-              },
-              error: () => {
-                this.loading$.next(false);
-                this.router.navigate(['/auth/login']);
-              },
-            });
+            this.cursosService
+              .listarCursosService$()
+              .pipe(takeUntil(this.destroy$))
+              .subscribe({
+                next: (cursos) => {
+                  this.loading$.next(false);
+                  const cursoEncontrado = cursos.find(
+                    (c) => String(c.id) === String(cursoId),
+                  );
+                  if (cursoEncontrado) {
+                    this.cartService.addToCart(cursoEncontrado, false);
+                  }
+                  this.notificarYContinuar();
+                },
+                error: () => {
+                  this.loading$.next(false);
+                  this.notificarYContinuar();
+                },
+              });
+          } else {
+            this.loading$.next(false);
+            this.notificarYContinuar();
+          }
         },
         error: (error) => {
           this.loading$.next(false);
@@ -113,6 +114,7 @@ export class VerifyEmailFacade {
                 'Tu registro ha expirado. Por favor regístrate nuevamente.',
             });
             this.registerFacade.clearEmail();
+            this.tempAccountService.clearTempAccount();
             this.router.navigate(['/auth/register']);
             return;
           }
@@ -125,6 +127,7 @@ export class VerifyEmailFacade {
               detail: 'Por favor regístrate nuevamente.',
             });
             this.registerFacade.clearEmail();
+            this.tempAccountService.clearTempAccount();
             this.router.navigate(['/auth/register']);
             return;
           }
@@ -137,6 +140,16 @@ export class VerifyEmailFacade {
           });
         },
       });
+  }
+
+  private notificarYContinuar(): void {
+    this.router.navigate(['/cart']);
+    this.messageService.add({
+      key: 'global',
+      severity: 'success',
+      summary: '¡Correo verificado!',
+      detail: 'Puedes continuar con tu compra.',
+    });
   }
 
   destroy(): void {

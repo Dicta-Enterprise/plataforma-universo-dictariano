@@ -13,6 +13,7 @@ import { environment } from '../../../../environments/environment';
 import { loadMercadoPago } from '@mercadopago/sdk-js';
 import { CartService } from 'src/app/core/services/cart/cart.service';
 import { AuthService } from 'src/app/pages/auth/services/auth.service';
+import { TempAccountService } from 'src/app/pages/auth/services/temp-account.service';
 import { CategoriaFacade } from 'src/app/shared/patterns/facade/models/categoria-facade';
 import { ModalService } from 'src/app/containers/host/app-modal.service';
 import { Cursos } from 'src/app/core/class/models';
@@ -148,6 +149,7 @@ export class PaymentComponent implements OnInit, OnDestroy, AfterViewChecked {
     private router: Router,
     public cart: CartService,
     private authService: AuthService,
+    private tempAccountService: TempAccountService,
     public categoriaFacade: CategoriaFacade,
     private cdr: ChangeDetectorRef,
   ) {}
@@ -159,6 +161,7 @@ export class PaymentComponent implements OnInit, OnDestroy, AfterViewChecked {
     }
     this.categoriaFacade.listarCategorias();
     this.buildForm();
+    this.prefillTempEmail();
     await this.initMercadoPago();
   }
 
@@ -175,6 +178,37 @@ export class PaymentComponent implements OnInit, OnDestroy, AfterViewChecked {
       docType: ['', Validators.required],
       docNumber: ['', Validators.required],
     });
+  }
+
+  private prefillTempEmail() {
+    const tempAccount = this.tempAccountService.getTempAccount();
+    const tempEmail =
+      tempAccount && typeof tempAccount['email'] === 'string'
+        ? tempAccount['email']
+        : '';
+    if (tempEmail && !this.paymentForm.get('email')?.value) {
+      this.paymentForm.get('email')?.setValue(tempEmail);
+    }
+  }
+
+  private resolveCheckoutUserId(): number {
+    const authUserId = this.authService.getUserId();
+    if (authUserId) {
+      const parsed = parseInt(authUserId, 10);
+      if (!Number.isNaN(parsed) && parsed > 0) {
+        return parsed;
+      }
+    }
+
+    const tempId = this.tempAccountService.getTempAccountId();
+    if (tempId) {
+      const parsedTemp = parseInt(tempId, 10);
+      if (!Number.isNaN(parsedTemp) && parsedTemp > 0) {
+        return parsedTemp;
+      }
+    }
+
+    return 0;
   }
 
   private async initMercadoPago() {
@@ -401,8 +435,11 @@ export class PaymentComponent implements OnInit, OnDestroy, AfterViewChecked {
         precio: parseFloat(Math.floor(item.precio).toFixed(2)),
       }));
 
+      const tempAccountId = this.tempAccountService.getTempAccountId();
+
       const body = {
-        idusuario: parseInt(this.authService.getUserId() ?? '0', 10),
+        idusuario: this.resolveCheckoutUserId(),
+        ...(tempAccountId ? { tempAccountId } : {}),
         estado: 'PENDIENTE',
         aceptoTerminos: this.acceptTerms,
         detalleOrden,
@@ -517,7 +554,10 @@ export class PaymentComponent implements OnInit, OnDestroy, AfterViewChecked {
   private navegar(status: 'success' | 'pending' | 'rejected', reason?: string) {
     setTimeout(() => {
       this.isProcessing = false;
-      if (status === 'success') this.cart.clearCart();
+      if (status === 'success') {
+        this.cart.clearCart();
+        this.tempAccountService.clearTempAccount();
+      }
       this.router.navigate(['payment', 'result'], {
         queryParams: reason ? { status, reason } : { status },
       });

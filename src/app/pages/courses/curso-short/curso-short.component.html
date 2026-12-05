@@ -44,7 +44,7 @@
       <!-- Botón Silenciar -->
       <button
         (click)="toggleMute()"
-        class="absolute top-4 left-4 z-10 flex items-center gap-2 px-3 py-1.5 bg-black/50 hover:bg-black/70 text-white text-xs rounded-full backdrop-blur-sm transition-all"
+        class="absolute top-4 left-4 flex items-center gap-2 px-3 py-1.5 bg-black/50 hover:bg-black/70 text-white text-xs rounded-full backdrop-blur-sm transition-all"
       >
         <i [class]="isMuted ? 'pi pi-volume-off' : 'pi pi-volume-up'"></i>
         <span>{{ isMuted ? "Desactivar silencio" : "Silenciar" }}</span>
@@ -67,7 +67,7 @@
       </div>
 
       <!-- Info Dinámica del Curso y Clase (Inferior Izquierda) -->
-      <div class="absolute bottom-6 left-4 right-16 text-white space-y-1 z-10">
+      <div class="absolute bottom-6 left-4 right-16 text-white space-y-1">
         <span
           class="text-sky-400 font-semibold text-xs uppercase tracking-wider"
         >
@@ -95,7 +95,7 @@
 
       <!-- Acciones Laterales -->
       <div
-        class="absolute bottom-6 right-3 z-10 flex flex-col items-center gap-3 text-white"
+        class="absolute bottom-6 right-3 flex flex-col items-center gap-3 text-white"
       >
         <button
           (click)="nextLesson()"
@@ -123,7 +123,7 @@
 
       <!-- Barra de Progreso Dinámica -->
       <div
-        class="absolute bottom-1 left-4 right-4 h-1 bg-white/20 rounded-full overflow-hidden z-10"
+        class="absolute bottom-1 left-4 right-4 h-1 bg-white/20 rounded-full overflow-hidden"
       >
         <div
           class="h-full bg-sky-400 transition-all duration-100"
