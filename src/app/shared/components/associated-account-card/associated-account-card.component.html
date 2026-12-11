@@ -742,6 +742,20 @@
       </div>
     </div>
   </div>
+
+  <!-- MODAL DE CONFIRMACIÓN DE CAMBIO DE NOMBRE -->
+  <app-certificate-confirm-modal
+    [isOpen]="showCertConfirmModal"
+    [nombre]="account.nombre"
+    [apellido]="account.apellido"
+    [accentClass]="
+      account.tipo === 'joven'
+        ? 'bg-joven hover:bg-yellow-600 text-black'
+        : 'bg-nino hover:bg-emerald-500 text-black'
+    "
+    (confirmed)="confirmarCertificadoEdicion()"
+    (cancelled)="cancelarCertificadoEdicion()"
+  ></app-certificate-confirm-modal>
 </ng-container>
 
 <!-- TARJETA VACÍA CON (+) -->

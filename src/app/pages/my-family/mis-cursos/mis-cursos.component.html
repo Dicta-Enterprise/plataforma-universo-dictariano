@@ -52,7 +52,9 @@
         class="bg-[#121214] border border-[#2b2b2e] rounded-2xl overflow-hidden shadow-lg flex flex-col w-full max-w-sm hover:border-gray-500 transition-all duration-300"
       >
         <!-- Imagen del Curso + boton Play difuminado (estilo "seguir viendo" de Platzi/Netflix) -->
-        <div class="relative h-48 w-full overflow-hidden bg-gray-900 group/thumb">
+        <div
+          class="relative h-48 w-full overflow-hidden bg-gray-900 group/thumb"
+        >
           <img
             [src]="curso.imagen"
             [alt]="curso.titulo"
@@ -80,7 +82,9 @@
             <!-- Curso mock sin contraparte real con video cargado todavia -- ver nota en
             mis-cursos.component.ts junto a CURSO_ID_PILOTO. -->
             <ng-template #proximamente>
-              <span class="flex flex-col items-center gap-1.5 opacity-70 cursor-not-allowed">
+              <span
+                class="flex flex-col items-center gap-1.5 opacity-70 cursor-not-allowed"
+              >
                 <span
                   class="w-14 h-14 rounded-full bg-black/25 backdrop-blur-xl shadow-lg flex items-center justify-center text-white/70"
                 >
