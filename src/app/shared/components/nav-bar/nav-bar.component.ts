@@ -151,7 +151,10 @@ export class NavBarComponent implements OnInit, OnDestroy {
 
   private updateRouteState(url: string): void {
     const cleanUrl = url.split('?')[0].split('#')[0].replace(/^\/+/, '');
-    this.isRegisterRoute$.next(cleanUrl === 'auth/register');
+    const isAuthFormRoute = ['auth/register', 'auth/verify-email'].includes(
+      cleanUrl,
+    );
+    this.isRegisterRoute$.next(isAuthFormRoute);
   }
 
   logout(): void {

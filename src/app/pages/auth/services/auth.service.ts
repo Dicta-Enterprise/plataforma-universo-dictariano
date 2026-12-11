@@ -15,7 +15,10 @@ import { IJwtPayload } from 'src/app/core/interfaces/auth/IAuth.interface';
 export class AuthService {
   private userSubject = new BehaviorSubject<IJwtPayload | null>(null);
   public user$ = this.userSubject.asObservable();
-  public isLoggedIn$ = this.user$.pipe(map((user) => !!user));
+
+  public isLoggedIn$ = this.user$.pipe(
+    map((user) => !!user && !this.esUsuarioTemporal(user)),
+  );
 
   private userImgSubject = new BehaviorSubject<string>(
     'https://randomuser.me/api/portraits/men/11.jpg',
@@ -34,6 +37,10 @@ export class AuthService {
     private cursosService: CursosService,
   ) {}
 
+  private esUsuarioTemporal(user: IJwtPayload | null): boolean {
+    return Boolean(user?.isTemp) || this.tempAccountService.isTempAccountActive;
+  }
+
   updateUserImg(url: string): void {
     this.userImgSubject.next(url);
   }
@@ -43,8 +50,14 @@ export class AuthService {
       this.authApiService.profile().subscribe({
         next: (user: IJwtPayload) => {
           this.userSubject.next(user);
-          this.tempAccountService.clearTempAccount();
 
+          if (this.esUsuarioTemporal(user)) {
+            this.sessionCheckedSubject.next(true);
+            resolve();
+            return;
+          }
+
+          this.tempAccountService.clearTempAccount();
           const rawId = user?.id ?? user?.sub;
           const userId =
             rawId !== undefined && rawId !== null ? Number(rawId) : NaN;
@@ -71,7 +84,7 @@ export class AuthService {
     return userId !== null ? String(userId) : null;
   }
 
-  login(): void {
+  login(redirigir = true): void {
     this.authApiService
       .profile()
       .pipe(
@@ -79,8 +92,17 @@ export class AuthService {
         take(1),
       )
       .subscribe({
-        next: (user) => {
+        next: (user: IJwtPayload) => {
           this.userSubject.next(user);
+
+          if (this.esUsuarioTemporal(user)) {
+            this.sessionCheckedSubject.next(true);
+            if (redirigir) {
+              this.navigateAfterLogin();
+            }
+            return;
+          }
+
           this.tempAccountService.clearTempAccount();
           this.sessionCheckedSubject.next(true);
 
@@ -104,13 +126,17 @@ export class AuthService {
               .subscribe({
                 complete: () => {
                   this.cartStorage.clearExpiration();
-                  this.navigateAfterLogin();
+                  if (redirigir) {
+                    this.navigateAfterLogin();
+                  }
                 },
                 error: () => {
-                  this.navigateAfterLogin();
+                  if (redirigir) {
+                    this.navigateAfterLogin();
+                  }
                 },
               });
-          } else {
+          } else if (redirigir) {
             this.navigateAfterLogin();
           }
         },
@@ -141,7 +167,10 @@ export class AuthService {
   }
 
   isLoggedIn(): boolean {
-    return !!this.userSubject.value;
+    return (
+      !!this.userSubject.value &&
+      !this.esUsuarioTemporal(this.userSubject.value)
+    );
   }
 
   getUserImg(): string {
@@ -149,6 +178,6 @@ export class AuthService {
   }
 
   get hasTempAccount(): boolean {
-    return this.tempAccountService.isTempAccountActive;
+    return this.esUsuarioTemporal(this.userSubject.value);
   }
 }

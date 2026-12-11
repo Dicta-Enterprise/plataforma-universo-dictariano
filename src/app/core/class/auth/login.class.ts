@@ -1,8 +1,6 @@
 import { AuthCredentials } from './auth-credentials.class';
 
 export class Login extends AuthCredentials {
-  
-
   constructor(login: Partial<Login> = {}) {
     super(login);
   }
@@ -11,11 +9,11 @@ export class Login extends AuthCredentials {
     return new Login(AuthCredentials.FromJson(login));
   }
 
-  static toJson(login: Login): unknown {
+  static toJson(login: Login): Record<string, unknown> {
     return {
       email: login.email,
       password: login.password,
+      isTemp: Boolean(login.isTemp),
     };
   }
-  
 }

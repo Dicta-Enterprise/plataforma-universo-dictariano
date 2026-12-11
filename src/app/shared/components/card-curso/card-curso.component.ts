@@ -4,6 +4,7 @@ import { Cursos } from 'src/app/core/class/models';
 import { CartService } from 'src/app/core/services/cart/cart.service';
 import { CategoriaFacade } from 'src/app/shared/patterns/facade/models/categoria-facade';
 import { AuthService } from 'src/app/pages/auth/services/auth.service';
+import { TempAccountService } from 'src/app/pages/auth/services/temp-account.service';
 
 @Component({
   selector: 'app-card-curso',
@@ -23,6 +24,7 @@ export class CardCursoComponent {
     private readonly router: Router,
     private readonly cart: CartService,
     private readonly categoriaFacade: CategoriaFacade,
+    private readonly tempAccountService: TempAccountService,
     public auth: AuthService,
   ) {
     this.setIsPhone();
@@ -61,24 +63,40 @@ export class CardCursoComponent {
   irADetalle() {
     this.verShort(this.curso);
   }
+  private esCursoGratis(curso?: Cursos): boolean {
+    if (!curso) return false;
+    const precioCero = Number(curso.precio) === 0;
+    const tieneModuloGratis = Array.isArray(curso.modulos)
+      ? curso.modulos.some((m) => Boolean(m?.esGratis))
+      : false;
+    return precioCero || tieneModuloGratis;
+  }
+
+  private guardarFlujoPostRegistro(curso?: Cursos): void {
+    const esGratis = this.esCursoGratis(curso);
+    sessionStorage.setItem('isCarrito', 'true');
+    sessionStorage.setItem('pendingCursoId', String(curso?.id ?? ''));
+    sessionStorage.setItem('pendingFlujoTipo', esGratis ? 'gratis' : 'pago');
+    this.router.navigate(['/auth/register']);
+  }
 
   agregarAlCarrito(): void {
-    if (!this.auth.isLoggedIn()) {
-      sessionStorage.setItem('isCarrito', 'true');
-      sessionStorage.setItem('pendingCursoId', String(this.curso.id));
-      this.router.navigate(['/auth/register']);
+    if (!this.auth.isLoggedIn() && !this.auth.hasTempAccount) {
+      this.guardarFlujoPostRegistro(this.curso);
       return;
     }
     this.cart.addToCart(this.curso);
   }
 
   verShort(curso: Cursos): void {
-    if (!this.auth.isLoggedIn()) {
-      this.router.navigate(['/auth/register']);
+    const objetivo = curso ?? this.curso;
+    if (!objetivo?.id) return;
+
+    if (!this.auth.isLoggedIn() && !this.auth.hasTempAccount) {
+      this.guardarFlujoPostRegistro(objetivo);
       return;
     }
-    if (curso?.id) {
-      this.router.navigate(['/courses/short', curso.id]);
-    }
+
+    this.router.navigate(['/courses/short', objetivo.id]);
   }
 }

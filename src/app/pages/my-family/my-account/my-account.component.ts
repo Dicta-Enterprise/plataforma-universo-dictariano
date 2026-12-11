@@ -20,6 +20,10 @@ export interface UserFormData {
 export class MyAccountComponent {
   activeTab: 'mi-cuenta' | 'joven' | 'nino' = 'mi-cuenta';
 
+  showCertConfirmModal = false;
+  pendingCertField: 'nombre' | 'apellido' | null = null;
+  private prevCertValue = '';
+
   // Datos simulados
   cuentasData: CuentaAsociada[] = [
     {
@@ -146,12 +150,47 @@ export class MyAccountComponent {
   toggleEdit(field: keyof UserFormData): void {
     if (field === 'email') return;
 
+    if (field === 'nombre' || field === 'apellido') {
+      const isCurrentlyEditing = this.editState[field];
+
+      if (!isCurrentlyEditing) {
+        this.prevCertValue = this.formData[field];
+        this.editState[field] = true;
+        return;
+      }
+
+      this.pendingCertField = field;
+      this.showCertConfirmModal = true;
+      return;
+    }
+
     // Si se está guardando la edición de la edad, validamos
     if (field === 'edad' && this.editState.edad) {
       this.validarEdad();
     }
 
     this.editState[field] = !this.editState[field];
+  }
+
+  confirmarCertificadoEdicion(): void {
+    if (this.pendingCertField) {
+      this.editState[this.pendingCertField] = false;
+    }
+    this.resetCertModalState();
+  }
+
+  cancelarCertificadoEdicion(): void {
+    if (this.pendingCertField) {
+      this.formData[this.pendingCertField] = this.prevCertValue;
+      this.editState[this.pendingCertField] = false;
+    }
+    this.resetCertModalState();
+  }
+
+  private resetCertModalState(): void {
+    this.showCertConfirmModal = false;
+    this.pendingCertField = null;
+    this.prevCertValue = '';
   }
 
   get isEditing(): boolean {

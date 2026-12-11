@@ -3,6 +3,7 @@ export interface IJwtPayload {
   sub: string;
   email: string;
   idrol: number;
+  isTemp?: boolean;
 }
 
 export interface ILoginResponse {

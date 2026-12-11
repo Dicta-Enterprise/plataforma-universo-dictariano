@@ -9,6 +9,7 @@ import { LoginService } from 'src/app/pages/auth/services/login.service';
 import { Login } from 'src/app/core/class/auth/login.class';
 import { CartService } from 'src/app/core/services/cart/cart.service';
 import { CursosService } from 'src/app/core/services/models/cursos/cursos.service';
+import { TempAccountService } from 'src/app/pages/auth/services/temp-account.service';
 
 @Injectable({ providedIn: 'root' })
 export class VerifyEmailFacade {
@@ -46,7 +47,18 @@ export class VerifyEmailFacade {
           sessionStorage.removeItem('verifyCodeSentAt');
           sessionStorage.removeItem('pendingRegisterPassword');
 
-          const credencialesLogin = new Login({ email, password });
+          const isCarrito = sessionStorage.getItem('isCarrito') === 'true';
+          const cursoId = sessionStorage.getItem('pendingCursoId');
+          const flujoTipo = sessionStorage.getItem('pendingFlujoTipo');
+
+          const esTempInicial = Boolean(
+            isCarrito && cursoId && flujoTipo !== 'gratis',
+          );
+          const credencialesLogin = new Login({
+            email,
+            password,
+            isTemp: esTempInicial,
+          });
 
           this.loginService
             .iniciarSesion(credencialesLogin)
@@ -54,16 +66,12 @@ export class VerifyEmailFacade {
             .subscribe({
               next: () => {
                 this.loading$.next(false);
-                this.authService.login();
 
-                const isCarrito =
-                  sessionStorage.getItem('isCarrito') === 'true';
-                const cursoId = sessionStorage.getItem('pendingCursoId');
+                sessionStorage.removeItem('isCarrito');
+                sessionStorage.removeItem('pendingCursoId');
+                sessionStorage.removeItem('pendingFlujoTipo');
 
                 if (isCarrito && cursoId) {
-                  sessionStorage.removeItem('isCarrito');
-                  sessionStorage.removeItem('pendingCursoId');
-
                   this.cursosService
                     .listarCursosService$()
                     .pipe(takeUntil(this.destroy$))
@@ -72,17 +80,46 @@ export class VerifyEmailFacade {
                         const cursoEncontrado = cursos.find(
                           (c) => String(c.id) === String(cursoId),
                         );
+                        const esGratis =
+                          flujoTipo === 'gratis' ||
+                          (cursoEncontrado
+                            ? this.esCursoGratis(cursoEncontrado)
+                            : false);
+
+                        if (esGratis) {
+                          this.authService.login(true);
+                          return;
+                        }
+
+                        this.tempAccountService.setTempAccount({
+                          id: `temp_${Date.now()}`,
+                          email,
+                          verified: true,
+                          expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+                        });
+                        this.authService.checkSession();
                         if (cursoEncontrado) {
-                          this.cartService.addToCart(cursoEncontrado);
+                          this.cartService.addToCart(cursoEncontrado, false);
                         }
                         this.router.navigate(['/cart']);
                       },
                       error: () => {
-                        this.router.navigate(['/cart']);
+                        if (flujoTipo === 'gratis') {
+                          this.authService.login(true);
+                        } else {
+                          this.tempAccountService.setTempAccount({
+                            id: `temp_${Date.now()}`,
+                            email,
+                            verified: true,
+                            expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+                          });
+                          this.authService.checkSession();
+                          this.router.navigate(['/cart']);
+                        }
                       },
                     });
                 } else {
-                  this.router.navigate(['/']);
+                  this.authService.login(true);
                 }
 
                 this.messageService.add({
@@ -142,14 +179,15 @@ export class VerifyEmailFacade {
       });
   }
 
-  private notificarYContinuar(): void {
-    this.router.navigate(['/cart']);
-    this.messageService.add({
-      key: 'global',
-      severity: 'success',
-      summary: '¡Correo verificado!',
-      detail: 'Puedes continuar con tu compra.',
-    });
+  private esCursoGratis(curso: {
+    precio?: number;
+    modulos?: { esGratis?: boolean }[];
+  }): boolean {
+    const precioCero = Number(curso?.precio) === 0;
+    const tieneModuloGratis = Array.isArray(curso?.modulos)
+      ? curso.modulos.some((m) => Boolean(m?.esGratis))
+      : false;
+    return precioCero || tieneModuloGratis;
   }
 
   destroy(): void {
