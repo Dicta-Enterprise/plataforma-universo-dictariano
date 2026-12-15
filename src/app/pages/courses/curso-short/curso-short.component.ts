@@ -3,7 +3,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Location } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { take } from 'rxjs/operators';
-import { Cursos, ModuloCurso } from 'src/app/core/class/models/cursos/Cursos.class';
+import {
+  Cursos,
+  ModuloCurso,
+} from 'src/app/core/class/models/cursos/Cursos.class';
 import { CursoFacade } from 'src/app/shared/patterns/facade/models/curso-facade';
 import { CursosService } from 'src/app/core/services/models/cursos/cursos.service';
 import { CartService } from 'src/app/core/services/cart/cart.service';
@@ -43,12 +46,14 @@ export class CursoShortComponent implements OnInit {
       if (id && listaCursos.length > 0) {
         this.courseData = listaCursos.find((c) => c.id.toString() === id);
         if (this.courseData && !this.moduloActual) {
-          const moduloIdDesdeUrl = this.route.snapshot.queryParamMap.get('modulo');
+          const moduloIdDesdeUrl =
+            this.route.snapshot.queryParamMap.get('modulo');
           const modulos = this.courseData.modulos ?? [];
           const preseleccionado = moduloIdDesdeUrl
             ? modulos.find((m) => m.id === moduloIdDesdeUrl && m.bunnyVideoId)
             : undefined;
-          const primero = preseleccionado ?? modulos.find((m) => m.bunnyVideoId);
+          const primero =
+            preseleccionado ?? modulos.find((m) => m.bunnyVideoId);
           if (primero) this.selectLesson(primero);
         }
       }
@@ -101,11 +106,13 @@ export class CursoShortComponent implements OnInit {
       .subscribe({
         next: ({ url }) => {
           this.cargandoVideo = false;
-          this.videoEmbedUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url);
+          this.videoEmbedUrl =
+            this.sanitizer.bypassSecurityTrustResourceUrl(url);
         },
         error: (error) => {
           this.cargandoVideo = false;
-          this.errorVideo = error?.error?.message ?? 'No se pudo cargar el video.';
+          this.errorVideo =
+            error?.error?.message ?? 'No se pudo cargar el video.';
         },
       });
   }
@@ -116,7 +123,9 @@ export class CursoShortComponent implements OnInit {
 
   nextLesson(): void {
     if (!this.moduloActual || this.modulos.length === 0) return;
-    const indiceActual = this.modulos.findIndex((m) => m.id === this.moduloActual?.id);
+    const indiceActual = this.modulos.findIndex(
+      (m) => m.id === this.moduloActual?.id,
+    );
     if (indiceActual !== -1 && indiceActual < this.modulos.length - 1) {
       this.selectLesson(this.modulos[indiceActual + 1]);
     }

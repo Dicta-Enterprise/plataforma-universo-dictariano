@@ -8,6 +8,7 @@ import {
 } from '../../interfaces/cart/ICart.interface';
 import { CartStorageService } from './cart-storage.service';
 import { CartApiService } from './cart-api.service';
+import { TempAccountService } from 'src/app/pages/auth/services/temp-account.service';
 import { Cursos } from '../../class/models';
 
 @Injectable({ providedIn: 'root' })
@@ -25,6 +26,7 @@ export class CartService {
   constructor(
     private storage: CartStorageService,
     private api: CartApiService,
+    private tempAccountService: TempAccountService,
   ) {}
 
   get items(): Cursos[] {
@@ -37,6 +39,13 @@ export class CartService {
 
   getTotal(): number {
     return this.items.reduce((acc, curr) => acc + (curr.precio || 0), 0);
+  }
+
+  getCheckoutReferenceId(): string | null {
+    if (this.currentUserId !== null) {
+      return String(this.currentUserId);
+    }
+    return this.tempAccountService.getTempAccountId();
   }
 
   setUserSession(isLogged: boolean, userId: number | null): void {
@@ -52,13 +61,13 @@ export class CartService {
     this.carritoId = carritoId;
   }
 
-  addToCart(curso: Cursos): void {
+  addToCart(curso: Cursos, showPopup = true): void {
     if (this.items.find((c) => c.id === curso.id)) {
-      this.showPopupSubject.next(true);
+      this.showPopupSubject.next(showPopup);
       return;
     }
     this.updateItems([...this.items, curso]);
-    this.showPopupSubject.next(true);
+    this.showPopupSubject.next(showPopup);
   }
 
   removeFromCart(cursoId: number): void {

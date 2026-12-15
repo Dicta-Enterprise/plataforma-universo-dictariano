@@ -1,7 +1,10 @@
 <app-nav-bar></app-nav-bar>
 <main
   class="pt-24"
-  [ngClass]="{ 'md:pl-56 pt-7': (authService.isLoggedIn$ | async) }"
+  [ngClass]="{
+    'pt-7': (authService.isLoggedIn$ | async) || authService.hasTempAccount,
+    'md:pl-56': (authService.isLoggedIn$ | async),
+  }"
 >
   <router-outlet></router-outlet>
 </main>

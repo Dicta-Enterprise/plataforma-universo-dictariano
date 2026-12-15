@@ -1,8 +1,12 @@
 <!-- HEADER FIJO (Navbar + Barra de Categorías opcional) -->
 <header class="fixed top-0 left-0 w-full z-50 bg-[#272727]">
-  <!-- BARRA DE CATEGORÍAS (Visible solo sin autenticar) -->
+  <!-- BARRA DE CATEGORÍAS (Visible solo sin autenticar y fuera de auth/register) -->
   <div
-    *ngIf="(auth.isLoggedIn$ | async) === false || searchVisible"
+    *ngIf="
+      (((auth.isLoggedIn$ | async) === false && !auth.hasTempAccount) ||
+        searchVisible) &&
+      (isRegisterRoute$ | async) === false
+    "
     class="flex items-center justify-center gap-3 h-12 bg-[#272727] border-b border-gray-700 w-full"
   >
     <!-- Padres -->
@@ -114,7 +118,11 @@
 
     <!-- Link Mundo 3D -->
     <a
-      *ngIf="(auth.isLoggedIn$ | async) === false"
+      *ngIf="
+        (auth.isLoggedIn$ | async) === false &&
+        !auth.hasTempAccount &&
+        (isRegisterRoute$ | async) === false
+      "
       pRipple
       href="http://localhost:3000"
       target="_blank"
@@ -125,7 +133,13 @@
     </a>
 
     <!-- Barra de busqueda -->
-    <div class="ml-auto flex items-center">
+    <div
+      class="ml-auto flex items-center"
+      *ngIf="
+        (auth.isLoggedIn$ | async) ||
+        (!auth.hasTempAccount && (isRegisterRoute$ | async) === false)
+      "
+    >
       <!-- Input de búsqueda para pantallas grandes -->
       <div class="relative hidden sm:block">
         <i
@@ -153,12 +167,15 @@
       </button>
     </div>
 
-    <!-- Carrito: Solo se muestra si esta logeado y si tiene mas de un item -->
+    <!-- Carrito: Solo se muestra si esta logeado o log temp y si tiene mas de un item -->
     <a
-      *ngIf="(auth.isLoggedIn$ | async) === true && (countCart$ | async)! > 0"
+      *ngIf="
+        ((auth.isLoggedIn$ | async) === true || auth.hasTempAccount) &&
+        (countCart$ | async)! > 0
+      "
       pRipple
       [routerLink]="['/cart']"
-      class="relative flex items-center text-gray-400 hover:text-joven cursor-pointer"
+      class="ml-auto relative flex items-center text-gray-400 hover:text-joven cursor-pointer"
     >
       <i class="pi pi-shopping-cart text-xl"></i>
 
@@ -201,7 +218,11 @@
 
     <!-- Botón Login -->
     <button
-      *ngIf="(auth.isLoggedIn$ | async) === false"
+      *ngIf="
+        (auth.isLoggedIn$ | async) === false &&
+        !auth.hasTempAccount &&
+        (isRegisterRoute$ | async) === false
+      "
       class="px-4 py-1.5 rounded-lg font-semibold text-black bg-joven transition duration-300 cursor-pointer"
       routerLink="/auth/login"
     >

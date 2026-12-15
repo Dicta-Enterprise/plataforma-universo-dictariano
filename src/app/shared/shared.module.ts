@@ -15,11 +15,13 @@ import { FormsModule } from '@angular/forms';
 import { CheckboxModule } from 'primeng/checkbox';
 import { SliderCoursesComponent } from './components/slider-courses/slider-courses.component';
 import { VideoCarouselComponent } from './components/video-carousel/video-carousel.component';
+import { CertificateConfirmModalComponent } from './components/certificate-confirm-modal/certificate-confirm-modal.component';
 
 @NgModule({
   declarations: [
     CardCursoComponent,
     MonthDayPickerComponent,
+    CertificateConfirmModalComponent,
     AssociatedAccountCardComponent,
     SliderCoursesComponent,
     VideoCarouselComponent,
@@ -45,6 +47,7 @@ import { VideoCarouselComponent } from './components/video-carousel/video-carous
     AssociatedAccountCardComponent,
     SliderCoursesComponent,
     VideoCarouselComponent,
+    CertificateConfirmModalComponent,
   ],
 })
 export class SharedModule {}

@@ -27,6 +27,8 @@ export class AuthApiService {
   }
 
   profile(): Observable<IJwtPayload> {
-    return this.http.get<IJwtPayload>(`${this.baseUrl}/profile`, { withCredentials: true });
+    return this.http.get<IJwtPayload>(`${this.baseUrl}/profile`, {
+      withCredentials: true,
+    });
   }
 }

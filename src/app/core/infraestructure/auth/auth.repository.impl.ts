@@ -6,6 +6,7 @@ import { environment } from 'environments/environment';
 import { AuthRepository } from '../../repositories/auth/auth.repository';
 import { AuthCredentials } from '../../class/auth/auth-credentials.class';
 import { Register } from '../../class/auth/register.class';
+import { Login } from '../../class/auth/login.class';
 import { LoginResponse } from '../../class/auth/login.response.class';
 import { IGeneric } from '../../interfaces/genericas/IGeneric.interface';
 
@@ -19,8 +20,16 @@ export class AuthRepositoryImpl implements AuthRepository {
 
   login(credentials: AuthCredentials): Observable<LoginResponse> {
     const url = `${this.base_url}auth/login`;
+    const body =
+      credentials instanceof Login
+        ? Login.toJson(credentials)
+        : {
+          email: credentials.email,
+          password: credentials.password,
+          isTemp: Boolean((credentials as Partial<Login>).isTemp),
+        };
 
-    return this.httpClient.post<LoginResponse>(url, credentials).pipe(
+    return this.httpClient.post<LoginResponse>(url, body).pipe(
       map((response) => {
         return LoginResponse.fromJson(response);
       }),
@@ -30,7 +39,6 @@ export class AuthRepositoryImpl implements AuthRepository {
   register(credentials: AuthCredentials): Observable<Register> {
     const url = `${this.base_url}auth/register`;
 
-    // Convertimos las propiedades de la clase al formato que espera el backend (nombre, apellido, terminos_condiciones)
     const body = Register.toJson(credentials as Register);
 
     return this.httpClient.post<IGeneric<Register>>(url, body).pipe(

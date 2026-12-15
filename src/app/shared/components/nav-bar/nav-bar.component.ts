@@ -1,10 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { MenuItem } from 'primeng/api';
 import { CartService } from 'src/app/core/services/cart/cart.service';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { BehaviorSubject, Observable, Subject } from 'rxjs';
+import { filter, map, takeUntil } from 'rxjs/operators';
 import { AuthService } from 'src/app/pages/auth/services/auth.service';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 
 export interface SidebarItem {
   label: string;
@@ -17,7 +17,7 @@ export interface SidebarItem {
   templateUrl: './nav-bar.component.html',
   styleUrls: ['./nav-bar.component.css'],
 })
-export class NavBarComponent implements OnInit {
+export class NavBarComponent implements OnInit, OnDestroy {
   items: MenuItem[] | undefined;
   itemsSidebar: SidebarItem[] = [
     {
@@ -57,6 +57,9 @@ export class NavBarComponent implements OnInit {
   searchQuery = '';
   searchVisible = false;
 
+  isRegisterRoute$ = new BehaviorSubject<boolean>(false);
+  private destroy$ = new Subject<void>();
+
   constructor(
     private cart: CartService,
     public auth: AuthService,
@@ -76,6 +79,21 @@ export class NavBarComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // Evalúa la ruta inicial al cargar la barra
+    this.updateRouteState(this.router.url);
+
+    // Escucha cambios posteriores de navegación
+    this.router.events
+      .pipe(
+        filter(
+          (event): event is NavigationEnd => event instanceof NavigationEnd,
+        ),
+        takeUntil(this.destroy$),
+      )
+      .subscribe((event) => {
+        this.updateRouteState(event.urlAfterRedirects);
+      });
+
     this.userItems = [
       {
         label: 'Cerrar sesión',
@@ -90,7 +108,6 @@ export class NavBarComponent implements OnInit {
         styleClass: 'custom-menu-item',
         routerLink: '/',
       },
-
       {
         label: 'Cursos',
         icon: 'pi pi-fw pi-book',
@@ -132,7 +149,20 @@ export class NavBarComponent implements OnInit {
     ];
   }
 
+  private updateRouteState(url: string): void {
+    const cleanUrl = url.split('?')[0].split('#')[0].replace(/^\/+/, '');
+    const isAuthFormRoute = ['auth/register', 'auth/verify-email'].includes(
+      cleanUrl,
+    );
+    this.isRegisterRoute$.next(isAuthFormRoute);
+  }
+
   logout(): void {
     this.auth.logout();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 }

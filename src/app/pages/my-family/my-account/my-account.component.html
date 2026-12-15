@@ -81,11 +81,11 @@
               <input
                 type="text"
                 [(ngModel)]="formData.aliasFamilia"
-                value="{{ formData.aliasFamilia }}"
-                class="bg-[#18181a] text-gray-200 border border-[#2b2b2e] rounded px-2 py-0.5 focus:outline-none focus:border-joven w-36"
+                class="bg-[#18181a] text-gray-200 border border-[#2b2b2e] rounded px-2 py-0.5 focus:outline-none w-36"
               />
             </ng-template>
             <button
+              type="button"
               (click)="toggleEdit('aliasFamilia')"
               class="text-padre hover:text-cyan-600 transition text-xl"
             >
@@ -111,9 +111,18 @@
               <input
                 type="text"
                 [(ngModel)]="formData.nombre"
-                class="bg-[#18181a] text-gray-200 border border-[#2b2b2e] rounded px-2 py-0.5 focus:outline-none focus:border-joven w-36"
+                class="bg-[#18181a] text-gray-200 border border-[#2b2b2e] rounded px-2 py-0.5 focus:outline-none w-36"
               />
             </ng-template>
+            <button
+              type="button"
+              (click)="toggleEdit('nombre')"
+              class="text-padre hover:text-cyan-600 transition text-xl"
+            >
+              <i
+                [class]="editState.nombre ? 'pi pi-check' : 'pi pi-pencil'"
+              ></i>
+            </button>
           </div>
         </div>
 
@@ -130,9 +139,18 @@
               <input
                 type="text"
                 [(ngModel)]="formData.apellido"
-                class="bg-[#18181a] text-gray-200 border border-[#2b2b2e] rounded px-2 py-0.5 focus:outline-none focus:border-joven w-36"
+                class="bg-[#18181a] text-gray-200 border border-[#2b2b2e] rounded px-2 py-0.5 focus:outline-none w-36"
               />
             </ng-template>
+            <button
+              type="button"
+              (click)="toggleEdit('apellido')"
+              class="text-padre hover:text-cyan-600 transition text-xl"
+            >
+              <i
+                [class]="editState.apellido ? 'pi pi-check' : 'pi pi-pencil'"
+              ></i>
+            </button>
           </div>
         </div>
 
@@ -159,7 +177,7 @@
               <input
                 type="password"
                 [(ngModel)]="formData.contrasena"
-                class="bg-[#18181a] text-gray-200 border border-[#2b2b2e] rounded px-2 py-0.5 focus:outline-none focus:border-joven w-36"
+                class="bg-[#18181a] text-gray-200 border border-[#2b2b2e] rounded px-2 py-0.5 focus:outline-none w-36"
               />
             </ng-template>
             <button
@@ -222,7 +240,7 @@
                 required
                 min="18"
                 max="100"
-                class="bg-[#18181a] text-gray-200 border border-[#2b2b2e] rounded px-2 py-0.5 focus:outline-none focus:border-joven max-w-12"
+                class="bg-[#18181a] text-gray-200 border border-[#2b2b2e] rounded px-2 py-0.5 focus:outline-none max-w-12"
               />
             </ng-template>
 
@@ -553,6 +571,16 @@
           </div>
         </div>
       </div>
+
+      <!-- Modal de cambio nombre y apellido -->
+      <app-certificate-confirm-modal
+        [isOpen]="showCertConfirmModal"
+        [nombre]="formData.nombre"
+        [apellido]="formData.apellido"
+        accentClass="bg-padre hover:opacity-90 text-black"
+        (confirmed)="confirmarCertificadoEdicion()"
+        (cancelled)="cancelarCertificadoEdicion()"
+      ></app-certificate-confirm-modal>
     </div>
 
     <!-- Modulo de cuenta joven y niño -->

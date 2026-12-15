@@ -13,6 +13,11 @@ export class AssociatedAccountCardComponent {
 
   constructor(private router: Router) {}
 
+  // Estado del modal de confirmación de certificado
+  showCertConfirmModal = false;
+  pendingCertField: 'nombre' | 'apellido' | null = null;
+  private prevCertValue = '';
+
   // LOGICA PARA EDITAR NOMBRE, CUMPLEANOS Y EDAD
   isEditingNombre = false;
   isEditingApellido = false;
@@ -20,15 +25,59 @@ export class AssociatedAccountCardComponent {
   isEditingEdad = false;
 
   toggleEdit(field: 'nombre' | 'cumpleanos' | 'edad' | 'apellido'): void {
-    if (field === 'nombre') this.isEditingNombre = !this.isEditingNombre;
-    if (field === 'apellido') {
-      this.isEditingApellido = !this.isEditingApellido;
+    if (field === 'nombre' || field === 'apellido') {
+      const isCurrentlyEditing =
+        field === 'nombre' ? this.isEditingNombre : this.isEditingApellido;
+
+      // Entrar en modo edición
+      if (!isCurrentlyEditing) {
+        if (this.account) {
+          this.prevCertValue = this.account[field];
+        }
+        if (field === 'nombre') this.isEditingNombre = true;
+        if (field === 'apellido') this.isEditingApellido = true;
+        return;
+      }
+
+      // Intentar salir del modo edición (clic en el check): pedir confirmación
+      this.pendingCertField = field;
+      this.showCertConfirmModal = true;
+      return;
     }
-    if (field === 'cumpleanos')
+
+    if (field === 'cumpleanos') {
       this.isEditingCumpleanos = !this.isEditingCumpleanos;
+    }
     if (field === 'edad') {
       this.isEditingEdad = !this.isEditingEdad;
     }
+  }
+
+  confirmarCertificadoEdicion(): void {
+    if (this.pendingCertField === 'nombre') {
+      this.isEditingNombre = false;
+    } else if (this.pendingCertField === 'apellido') {
+      this.isEditingApellido = false;
+    }
+    this.resetCertModalState();
+  }
+
+  cancelarCertificadoEdicion(): void {
+    if (this.account && this.pendingCertField) {
+      this.account[this.pendingCertField] = this.prevCertValue;
+    }
+    if (this.pendingCertField === 'nombre') {
+      this.isEditingNombre = false;
+    } else if (this.pendingCertField === 'apellido') {
+      this.isEditingApellido = false;
+    }
+    this.resetCertModalState();
+  }
+
+  private resetCertModalState(): void {
+    this.showCertConfirmModal = false;
+    this.pendingCertField = null;
+    this.prevCertValue = '';
   }
 
   getEdadesDisponibles(): number[] {
